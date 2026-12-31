@@ -8,6 +8,7 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 - [計測手順、最適化候補、採用基準](performance.md)
 - [開発環境・実クライアント試験・Codex Cloud](testing.md)
 - [初期化・設定テスト結果](results/2026-12-31-initialization.md)
+- [GitHub Actionsでの初回起動結果](results/2026-12-31-actions.md)
 
 ## 決定事項
 

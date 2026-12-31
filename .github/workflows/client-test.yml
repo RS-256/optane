@@ -32,10 +32,10 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: Install virtual display and software rendering drivers
+      - name: Install virtual display, software rendering drivers and narrator library
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri mesa-vulkan-drivers
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri mesa-vulkan-drivers flite1-dev
       - name: Start Minecraft 1.21.11, then 26.4.1
         shell: bash
         env:
