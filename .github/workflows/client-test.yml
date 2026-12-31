@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - .github/workflows/client-test.yml
+      - src/main/java/net/rs256/optane/client/config/**
+      - src/test/java/net/rs256/optane/client/YaclSmoke.java
   workflow_dispatch:
     inputs:
       without_yacl:
@@ -39,7 +41,7 @@ jobs:
       - name: Start Minecraft 1.21.11, then 26.4.1
         shell: bash
         env:
-          ALSO_WITHOUT_YACL: ${{ inputs.without_yacl }}
+          ALSO_WITHOUT_YACL: ${{ github.event_name == 'push' || inputs.without_yacl }}
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
         run: |

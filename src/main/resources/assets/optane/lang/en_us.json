@@ -1,6 +1,8 @@
 {
   "optane.config.title": "Optane",
   "optane.config.general": "General",
+  "optane.config.shadow_chunks": "Reuse chunks for entity shadows (experimental)",
+  "optane.config.shadow_chunks.description": "Reuse the last chunk while preparing a single entity's ground shadow. Requires Optane and entity shadows to be enabled.",
   "optane.config.enabled": "Enable Optane",
   "optane.config.enabled.description": "Allow Optane's rendering optimizations. Turning this off leaves other mods' settings unchanged."
 }

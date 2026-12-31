@@ -13,12 +13,13 @@
 
 ## GitHub Actions
 
-通常のリモート検証はGitHub Actionsを使う。どちらもUbuntu 24.04、Temurin 25、リポジトリのGradle Wrapperで実行する。必要な権限はリポジトリの読み取りのみ。専用サーバーを起動しない。
+通常のリモート検証はGitHub Actionsを使う。いずれもUbuntu 24.04、Temurin 25、リポジトリのGradle Wrapperで実行する。必要な権限はリポジトリの読み取りのみ。専用サーバーを起動しない。
 
 | ワークフロー | 実行条件 | 内容・成果物 |
 | --- | --- | --- |
 | [Build](../.github/workflows/build.yml) | push、PR、手動 | `buildAndCollect` で両版のJUnitとjar検査を実行。`optane-jars` にバイナリ・ソースjarを14日、`junit-reports` にテストレポートを7日保存 |
-| [Client test](../.github/workflows/client-test.yml) | 手動、またはmainでこのワークフロー自体を更新したとき | XvfbとMesaを使い、Minecraft 1.21.11、26.4.1の順に起動。各試行のコンソール出力とクラッシュレポートを `client-logs` に7日保存 |
+| [Client test](../.github/workflows/client-test.yml) | 手動、またはmainで設定実装・YACL試験・このワークフローを更新したとき（自動実行ではYACL抜きも確認） | XvfbとMesaを使い、Minecraft 1.21.11、26.4.1の順に起動。各試行のコンソール出力とクラッシュレポートを `client-logs` に7日保存 |
+| [Shadow benchmark](../.github/workflows/benchmark.yml) | 手動、または`main`・`feature/**` で対象のMixinや測定コードを更新したとき | [足元の影のベンチマーク](performance.md#足元の影のベンチマーク)。Client testと同じ同時実行グループを使う。計測CSV、環境、ログを `shadow-benchmark` に14日保存 |
 
 1. 機能完成時に [Client test](https://github.com/RS-256/optane/actions/workflows/client-test.yml) → **Run workflow** から対象ブランチを選ぶ。設定変更時だけ `without_yacl` をオンにする。通常の2版の後に、Mod Menuを残してYACLなしでも両版を試す。
 2. クライアントは1ジョブ内で順番に実行する。複数の実行要求は共通の同時実行グループで重複起動を防ぐ。先に失敗した場合、後続の版は未検証として修正後に再実行する。

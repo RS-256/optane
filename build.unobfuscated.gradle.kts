@@ -31,4 +31,12 @@ loom {
         runDir("build/clientSmoke")
         property("optane.test.yacl", (!providers.gradleProperty("withoutYacl").isPresent).toString())
     }
+    runConfigs.create("clientBenchmark") {
+        client()
+        source(sourceSets.test.get())
+        isIdeConfigGenerated = false
+        runDir("build/clientBenchmark")
+        property("optane.benchmark", "true")
+        property("optane.countLookups", providers.gradleProperty("countLookups").isPresent.toString())
+    }
 }

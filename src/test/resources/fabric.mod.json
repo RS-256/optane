@@ -6,5 +6,6 @@
   "entrypoints": {
     "client": ["net.rs256.optane.client.ClientSmoke"]
   },
+  "mixins": ["optane.test.mixins.json"],
   "depends": { "optane": "*", "modmenu": "*" }
 }

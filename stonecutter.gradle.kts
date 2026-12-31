@@ -12,7 +12,7 @@ val clientSlot = gradle.sharedServices.registerIfAbsent("optaneClient", ClientSl
     maxParallelUsages.set(1)
 }
 subprojects {
-    tasks.matching { it.name == "runClient" || it.name == "runClientSmoke" }.configureEach {
+    tasks.matching { it.name.startsWith("runClient") }.configureEach {
         usesService(clientSlot)
     }
 }

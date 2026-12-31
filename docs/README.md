@@ -1,6 +1,6 @@
 # Optane 開発方針
 
-Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初期方針を決定。現在はクライアント専用の初期化・設定機能を実装済み。描画の変更はまだない。
+Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初期方針を決定。現在はエンティティの足元の影の最適化を試験中。
 
 **目標は、普段のMod構成と画質を維持して、移動中や拠点で長くかかるフレームを減らすこと。** Fabric 版の Minecraft Java Edition 1.21.11 と 26.4.1 に対して、同じソースから版別のjarを作る。開発コードとテストはAIが生成し、既存テンプレートと依存ライブラリは区別して管理する。
 
@@ -9,6 +9,7 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 - [開発環境・実クライアント試験・Codex Cloud](testing.md)
 - [初期化・設定テスト結果](results/2026-12-31-initialization.md)
 - [GitHub Actionsでの初回起動結果](results/2026-12-31-actions.md)
+- [足元の影のON/OFF測定結果](results/2027-01-01-shadows.md)
 
 ## 決定事項
 
@@ -30,8 +31,8 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 | 26.4.1 | `build.unobfuscated.gradle.kts`、jar | 25 | 0.169.5+26.4.1 | 22.0.0 | 3.9.12+26.4-fabric |
 
 - `settings.gradle.kts` が対象版とVCSの基準版を指定する。基準版は26.4.1。`stonecutter.properties.toml` にMod情報・依存版、`gradle/common.gradle.kts` に共通のビルド・検査・成果物収集をまとめた。
-- `src/main/java/net/rs256/optane/client/` に全実装を置く。テンプレートの共通初期化、コマンド、サーバー・ログインへの注入、空のAccess Widenerは削除。Mixinはまだない。
-- `fabric.mod.json` はクライアント専用。Mod MenuとYACLは `suggests` に置き、開発時は両方とも導入する。全体スイッチは既定で有効。Mod Menuからの設定とファイル設定は共通で、将来の描画機能は `OptaneClient.isEnabled()` を尊重する。
+- `src/main/java/net/rs256/optane/client/` に全実装を置く。配布用Mixinは `EntityRenderer.extractShadow` 内のチャンク取得だけを対象とする。`@Share` で1体の1回の抽出に限って直前のチャンクを保持する。通常の `ClientLevel` と同じレベルの `LevelChunk` に限定し、未ロード時の代替チャンクや独自サブクラスを再利用しない。テスト用の呼び出し口・計数処理は `src/test` に分ける。
+- `fabric.mod.json` はクライアント専用。Mod MenuとYACLは `suggests` に置き、開発時は両方とも導入する。全体スイッチは既定で有効。`shadowChunks` は既定で無効。旧設定でも同じ扱い。Mod Menuからの設定とファイル設定は共通で、将来の描画機能は `OptaneClient.isEnabled()` を尊重する。
 - 2026-12-31に当初の最小構成試験を変更。通常は両ライブラリを維持し、設定を変更したときだけYACL抜きも試す。Mod Menu抜き・専用サーバー試験は不要。実クライアントの並行起動は禁止。開発用の作業領域とテスト用の作業領域も分ける。
 
 ## 次の作業と完了条件
@@ -46,6 +47,8 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 
 ## AI間の引き継ぎ
 
+機能ごとに作業ブランチを切る。設定、実装、検証、記録をレビュー可能な単位でコミットし、検証後にコミット履歴を残してmainへマージする。push前に他のAIによる更新と作業ツリーの差分を確認する。
+
 作業開始時はこのページ、関連する検証手順、現在の差分を確認する。決定した方針はその都度このディレクトリに記入する。方針を変えた場合は日付・理由・置き換えた判断を残す。実験記録は `docs/results/` にMC版、コミット、構成、計測結果、未解決事項と次の一手を記載し、このページからリンクする。個人情報を含む生ログ、ワールド、配布jarは含めない。
 
 | 日付 | 完了 | 次の一手 |
@@ -54,3 +57,4 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 | 2026-12-31 | クライアント専用化、26.4.1正式移行、任意の設定UIと版別の実行環境 | 手順2。両版でワールド入退場と併用構成を確認する |
 | 2026-12-31 | 所有ドメインに合わせて基本パッケージとGradle groupを `net.rs256.optane` に統一。ローカル負荷を避けるため、機能単位のリモート比較を採用 | 最初の描画機能に、固定入力での出力照合と処理全体の計測を用意する |
 | 2026-12-31 | [GitHub Actions](testing.md#github-actions)に両版のビルド・JUnit・クライアント起動試験を追加 | 性能測定の自動化は最初の最適化機能に合わせて検討する |
+| 2027-01-01 | [足元の影のチャンク再利用](results/2027-01-01-shadows.md)を試作。両版で混合・牛の影抽出のCPU時間が短縮。全体への効果は未測定のため既定OFF | Optane未導入との差、境界での負担、Sodium・Irisを含む構成での出力とフレーム時間を検証 |

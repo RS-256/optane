@@ -21,11 +21,19 @@ final class OptaneConfigScreen {
                 .controller(BooleanControllerBuilder::create)
                 .build();
 
+        Option<Boolean> shadowChunks = Option.<Boolean>createBuilder()
+                .name(Component.translatable("optane.config.shadow_chunks"))
+                .description(OptionDescription.of(Component.translatable("optane.config.shadow_chunks.description")))
+                .binding(OptaneConfig.DEFAULT_SHADOW_CHUNKS, config::shadowChunks, config::setShadowChunks)
+                .controller(BooleanControllerBuilder::create)
+                .build();
+
         return YetAnotherConfigLib.createBuilder()
                 .title(Component.translatable("optane.config.title"))
                 .category(ConfigCategory.createBuilder()
                         .name(Component.translatable("optane.config.general"))
                         .option(enabled)
+                        .option(shadowChunks)
                         .build())
                 .save(config::save)
                 .build()

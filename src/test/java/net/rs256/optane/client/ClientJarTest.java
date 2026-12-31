@@ -19,6 +19,11 @@ class ClientJarTest {
             JsonObject mod = JsonParser.parseString(metadata).getAsJsonObject();
             assertEquals("optane", mod.get("id").getAsString());
             assertEquals("client", mod.get("environment").getAsString());
+            var mixin = mod.getAsJsonArray("mixins").get(0).getAsJsonObject();
+            assertEquals("client", mixin.get("environment").getAsString());
+            assertNotNull(jar.getJarEntry(mixin.get("config").getAsString()));
+            assertNotNull(jar.getJarEntry("net/rs256/optane/client/mixin/EntityShadowMixin.class"));
+            assertNull(jar.getJarEntry("optane.test.mixins.json"));
             assertEquals(System.getProperty("optane.test.minecraft"),
                     mod.getAsJsonObject("depends").get("minecraft").getAsString());
             JsonObject entrypoints = mod.getAsJsonObject("entrypoints");

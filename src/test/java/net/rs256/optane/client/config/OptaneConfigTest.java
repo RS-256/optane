@@ -27,9 +27,29 @@ class OptaneConfigTest {
     }
 
     @Test
+    void oldConfigsStayOptedOutAndMasterSwitchPreservesPreference() throws IOException {
+        Path path = directory.resolve("optane.json");
+        Files.writeString(path, "{\"enabled\":true}");
+        OptaneConfig config = OptaneConfig.load(path);
+        assertFalse(config.useShadowChunks());
+        config.setShadowChunks(true);
+        assertTrue(config.useShadowChunks());
+        config.setEnabled(false);
+        config.save();
+        config = OptaneConfig.load(path);
+        assertFalse(config.useShadowChunks());
+        config.setEnabled(true);
+        assertTrue(config.useShadowChunks());
+        config.setShadowChunks(false);
+        config.save();
+        assertFalse(OptaneConfig.load(path).useShadowChunks());
+    }
+
+    @Test
     void invalidConfigDisablesOptimizationsWithoutOverwritingInput() throws IOException {
         Path path = directory.resolve("optane.json");
-        for (String source : new String[] { "{", "null", "{}", "{\"enabled\":\"true\"}" }) {
+        for (String source : new String[] { "{", "null", "{}", "{\"enabled\":\"true\"}",
+                "{\"enabled\":true,\"shadowChunks\":1}" }) {
             Files.writeString(path, source);
             assertFalse(OptaneConfig.load(path).isEnabled());
             assertEquals(source, Files.readString(path));

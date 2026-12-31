@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "net.rs256.optane.client.testmixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ShadowInvoker", "ClientChunkProbe", "CreateWorldInvoker"],
+  "injectors": { "defaultRequire": 1 }
+}

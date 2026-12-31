@@ -10,6 +10,9 @@
   },
   "license": "CC0-1.0",
   "environment": "client",
+  "mixins": [
+    { "config": "optane.client.mixins.json", "environment": "client" }
+  ],
   "entrypoints": {
     "client": ["net.rs256.optane.client.OptaneClient"],
     "modmenu": ["net.rs256.optane.client.config.OptaneModMenu"]
