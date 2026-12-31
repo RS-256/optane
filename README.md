@@ -1,19 +1,21 @@
 # Optane
 
 Minecraft Java Edition 1.21.11 / 26.4.1 向けのクライアント専用描画最適化Modです。
-現在は設定機能とテスト環境まで実装済みです。描画最適化はまだ入っていません。
+最初の試験機能として、エンティティの足元の影を計算するときに同じチャンクを何度も取得する処理を減らします。影の表示範囲、濃さ、明るさの計算はMinecraftに任せます。
 
 ## 設定
 
 Fabric Loader 0.20.0以上と対応するFabric APIを使用します。
 Mod MenuとYetAnotherConfigLib（YACL）を導入すると、Mod Menu → Optane → 設定 から有効・無効を切り替えられます。両方とも任意依存です。
 
-既定は有効です。設定画面で変更を保存すると `config/optane.json` に反映されます。
-画面を使わない場合は次の内容でファイルを作ると、次回起動時から無効になります。
+全体設定は既定でON、試験機能は既定でOFFです。「Optane を有効にする」と「足元の影でチャンクを再利用（試験的）」を両方ONにして保存してください。Minecraft側でエンティティの影が無効なら、この機能は実行されません。
+
+設定画面を使わない場合は、起動前に `config/optane.json` を次の内容にすると有効になります。`enabled` を `false` にすれば、個別の設定を保持したまま全機能を停止できます。
 
 ```json
 {
-  "enabled": false
+  "enabled": true,
+  "shadowChunks": true
 }
 ```
 
@@ -37,3 +39,4 @@ JDK 25でGradle Wrapperを実行します。Windowsでは `./gradlew` を `.\gra
 [Build](https://github.com/RS-256/optane/actions/workflows/build.yml) はpushとPRで両版のjarを作り、JUnitを実行します。
 機能完成時には [Client test](https://github.com/RS-256/optane/actions/workflows/client-test.yml) の **Run workflow** から両版の起動と設定保存を確認できます。
 実行条件とログの見方は[検証手順](docs/testing.md#github-actions)を参照してください。
+[Shadow benchmark](https://github.com/RS-256/optane/actions/workflows/benchmark.yml) で、影の抽出結果が一致することと、機能のON/OFFによるCPU時間の差を調べられます。[測定範囲と読み方](docs/performance.md#足元の影のベンチマーク)も参照してください。
