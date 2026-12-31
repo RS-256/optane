@@ -9,6 +9,7 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 - [開発環境・実クライアント試験・Codex Cloud](testing.md)
 - [初期化・設定テスト結果](results/2026-12-31-initialization.md)
 - [GitHub Actionsでの初回起動結果](results/2026-12-31-actions.md)
+- [足元の影のON/OFF測定結果](results/2027-01-01-shadows.md)
 
 ## 決定事項
 
@@ -56,3 +57,4 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 | 2026-12-31 | クライアント専用化、26.4.1正式移行、任意の設定UIと版別の実行環境 | 手順2。両版でワールド入退場と併用構成を確認する |
 | 2026-12-31 | 所有ドメインに合わせて基本パッケージとGradle groupを `net.rs256.optane` に統一。ローカル負荷を避けるため、機能単位のリモート比較を採用 | 最初の描画機能に、固定入力での出力照合と処理全体の計測を用意する |
 | 2026-12-31 | [GitHub Actions](testing.md#github-actions)に両版のビルド・JUnit・クライアント起動試験を追加 | 性能測定の自動化は最初の最適化機能に合わせて検討する |
+| 2027-01-01 | [足元の影のチャンク再利用](results/2027-01-01-shadows.md)を試作。両版で混合・牛の影抽出のCPU時間が短縮。全体への効果は未測定のため既定OFF | Optane未導入との差、境界での負担、Sodium・Irisを含む構成での出力とフレーム時間を検証 |
