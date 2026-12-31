@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "environment": "client",
   "entrypoints": {
-    "client": ["net.rs256.optane.client.ClientSmoke"]
+    "client": ["net.rs256.optane.client.ClientSmoke"],
+    "fabric-client-gametest": ["net.rs256.optane.client.config.ShadowBenchmark"]
   },
+  "mixins": ["optane.test.mixins.json"],
   "depends": { "optane": "*", "modmenu": "*" }
 }
