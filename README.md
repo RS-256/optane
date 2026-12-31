@@ -31,3 +31,9 @@ JDK 25でGradle Wrapperを実行します。Windowsでは `./gradlew` を `.\gra
 開発時はMod MenuとYACLを標準で読み込みます。**実クライアントは必ず1版ずつ起動し、終了を確認してから次の版へ進みます。**
 
 [開発方針と進捗](docs/README.md) · [クライアント検証とCodex Cloud](docs/testing.md) · [互換性](docs/compatibility.md) · [性能試験](docs/performance.md)
+
+## GitHub Actions
+
+[Build](https://github.com/RS-256/optane/actions/workflows/build.yml) はpushとPRで両版のjarを作り、JUnitを実行します。
+機能完成時には [Client test](https://github.com/RS-256/optane/actions/workflows/client-test.yml) の **Run workflow** から両版の起動と設定保存を確認できます。
+実行条件とログの見方は[検証手順](docs/testing.md#github-actions)を参照してください。

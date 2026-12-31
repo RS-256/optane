@@ -1,0 +1,78 @@
+name: Client test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/client-test.yml
+  workflow_dispatch:
+    inputs:
+      without_yacl:
+        description: Also test without YACL (for config changes)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: optane-client-test
+  cancel-in-progress: false
+
+jobs:
+  client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Install virtual display and software rendering drivers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri mesa-vulkan-drivers
+      - name: Start Minecraft 1.21.11, then 26.4.1
+        shell: bash
+        env:
+          ALSO_WITHOUT_YACL: ${{ inputs.without_yacl }}
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          set -euo pipefail
+          mkdir -p build/client-logs
+          smoke() {
+            local version=$1 expected=$2
+            local log="build/client-logs/$version-yacl-$expected.log"
+            local args=()
+            if [[ "$expected" == false ]]; then args+=(-PwithoutYacl); fi
+            echo "::group::Minecraft $version (YACL=$expected)"
+            timeout 10m xvfb-run -a -s '-screen 0 1280x720x24' \
+              ./gradlew ":${version}:runClientSmoke" --no-parallel --console=plain --stacktrace "${args[@]}" \
+              2>&1 | tee "$log"
+            echo '::endgroup::'
+            if ! grep -Fq "Optane client smoke passed (YACL=$expected)" "$log"; then
+              echo "::error::Missing client success marker for Minecraft $version (YACL=$expected)"
+              exit 1
+            fi
+            echo "- Minecraft $version (YACL=$expected) passed" >> "$GITHUB_STEP_SUMMARY"
+          }
+          smoke 1.21.11 true
+          smoke 26.4.1 true
+          if [[ "$ALSO_WITHOUT_YACL" == true ]]; then
+            smoke 1.21.11 false
+            smoke 26.4.1 false
+          fi
+      - name: Upload client logs and crash reports
+        if: "!cancelled()"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: client-logs
+          path: |
+            build/client-logs/*.log
+            versions/*/build/clientSmoke/crash-reports/*.txt
+          retention-days: 7
