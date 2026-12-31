@@ -1,6 +1,7 @@
 package net.rs256.optane.client.config;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import org.slf4j.Logger;
@@ -14,10 +15,12 @@ import java.nio.file.StandardCopyOption;
 
 public final class OptaneConfig {
     static final boolean DEFAULT_ENABLED = true;
+    static final boolean DEFAULT_SHADOW_CHUNKS = false;
     private static final Logger LOGGER = LoggerFactory.getLogger("Optane");
 
     private final Path path;
     private volatile boolean enabled;
+    private volatile boolean shadowChunks = DEFAULT_SHADOW_CHUNKS;
 
     private OptaneConfig(Path path, boolean enabled) {
         this.path = path;
@@ -27,17 +30,39 @@ public final class OptaneConfig {
     public static OptaneConfig load(Path path) {
         try {
             JsonElement root = JsonParser.parseString(Files.readString(path));
-            JsonElement value = root.isJsonObject() ? root.getAsJsonObject().get("enabled") : null;
-            if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
-                throw new JsonParseException("Expected a boolean 'enabled' setting");
+            if (!root.isJsonObject()) throw new JsonParseException("Expected a config object");
+            JsonObject json = root.getAsJsonObject();
+            OptaneConfig config = new OptaneConfig(path, readBoolean(json, "enabled"));
+            if (json.has("shadowChunks")) {
+                config.shadowChunks = readBoolean(json, "shadowChunks");
             }
-            return new OptaneConfig(path, value.getAsBoolean());
+            return config;
         } catch (NoSuchFileException missing) {
             return new OptaneConfig(path, DEFAULT_ENABLED);
         } catch (IOException | JsonParseException error) {
             LOGGER.warn("Cannot read {}. Disabling Optane until the configuration is corrected.", path, error);
             return new OptaneConfig(path, false);
         }
+    }
+
+    private static boolean readBoolean(JsonObject json, String key) {
+        JsonElement value = json.get(key);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+            throw new JsonParseException("Expected a boolean '" + key + "' setting");
+        }
+        return value.getAsBoolean();
+    }
+
+    public boolean useShadowChunks() {
+        return enabled && shadowChunks;
+    }
+
+    boolean shadowChunks() {
+        return shadowChunks;
+    }
+
+    void setShadowChunks(boolean value) {
+        shadowChunks = value;
     }
 
     public boolean isEnabled() {
@@ -53,7 +78,10 @@ public final class OptaneConfig {
             Path directory = Files.createDirectories(path.toAbsolutePath().getParent());
             Path temp = Files.createTempFile(directory, "optane-", ".tmp");
             try {
-                Files.writeString(temp, "{\n  \"enabled\": " + enabled + "\n}\n");
+                JsonObject json = new JsonObject();
+                json.addProperty("enabled", enabled);
+                json.addProperty("shadowChunks", shadowChunks);
+                Files.writeString(temp, json + "\n");
                 Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 Files.deleteIfExists(temp);

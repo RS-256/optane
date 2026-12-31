@@ -1,6 +1,8 @@
 {
   "optane.config.title": "Optane",
   "optane.config.general": "一般",
+  "optane.config.shadow_chunks": "足元の影でチャンクを再利用（試験的）",
+  "optane.config.shadow_chunks.description": "1体の影を準備する間だけ直前のチャンクを再利用します。Optane とエンティティの影が有効なときに動作します。",
   "optane.config.enabled": "Optane を有効にする",
   "optane.config.enabled.description": "Optane の描画最適化を許可します。オフにしても他の Mod の設定は変わりません。"
 }

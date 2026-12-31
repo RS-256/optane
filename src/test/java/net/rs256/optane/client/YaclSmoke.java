@@ -12,14 +12,19 @@ final class YaclSmoke {
     static void verify(Minecraft client, Screen screen) {
         YACLScreen settings = (YACLScreen) screen;
         client.setScreenAndShow(settings);
-        Option<Boolean> toggle = (Option<Boolean>) settings.config.categories().getFirst()
-                .groups().getFirst().options().getFirst();
+        var options = settings.config.categories().getFirst().groups().getFirst().options();
+        Option<Boolean> toggle = (Option<Boolean>) options.getFirst();
+        Option<Boolean> shadows = (Option<Boolean>) options.get(1);
+        boolean initialShadows = shadows.pendingValue();
         boolean initial = OptaneClient.isEnabled();
         toggle.requestSet(!initial);
+        shadows.requestSet(!initialShadows);
         if (OptaneClient.isEnabled() != initial) throw new AssertionError("Applied before saving");
         settings.finishOrSave();
         var file = FabricLoader.getInstance().getConfigDir().resolve("optane.json");
-        if (OptaneClient.isEnabled() == initial || OptaneConfig.load(file).isEnabled() == initial) {
+        OptaneConfig stored = OptaneConfig.load(file);
+        if (OptaneClient.isEnabled() == initial || stored.isEnabled() == initial
+                || stored.useShadowChunks() != (!initial && !initialShadows)) {
             throw new AssertionError("Failed to apply or persist the toggle");
         }
     }
