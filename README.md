@@ -1,70 +1,33 @@
-# Stonecutter Fabric template
-## Setup
-1. Review the supported Minecraft versions in `settings.gradle.kts`.
-   For new entries, add `versions/.../gradle.properties` with the same keys as other versions.
-2. Change `mod.group`, `mod.id` and `mod.name` properties in `gradle.properties`.
-3. Rename `com.example` package in `src/main/java`.
-4. Rename `src/main/resources/template.mixins.json` to use your mod's id.
-5. Review the `LICENSE` file. 
-   See the [license decision diagram](https://docs.codeberg.org/getting-started/licensing/#license-decision-diagram) for common options.
-6. Review `src/main/resources/fabric.mod.json` to have up-to-date properties.
+# Optane
 
-## Usage
-- Use `"Set active project to ..."` Gradle tasks to update the Minecraft version
-  available in `src/` classes.
-- Use `buildAndCollect` Gradle task to store mod releases in `build/libs/`.
-- Enable `mod-publish-plugin` in `stonecutter.gradle.kts` and `build.gradle.kts`
-  and the corresponding code blocks to publish releases to Modrinth and Curseforge.
-- Enable `maven-publish` in `build.gradle.kts` and the corresponding code block
-  to publish releases to a personal maven repository.
+Minecraft Java Edition 1.21.11 / 26.4.1 向けのクライアント専用描画最適化Modです。
+現在は設定機能とテスト環境まで実装済みです。描画最適化はまだ入っていません。
 
-## Useful links
-- [Stonecutter beginner's guide](https://stonecutter.kikugie.dev/wiki/start/): *spoiler: you* ***need*** *to understand how it works!*
-- [Fabric Discord server](https://discord.gg/v6v4pMv): for mod development help.
-- [Stonecutter Discord server](https://discord.kikugie.dev/): for Stonecutter and Gradle help.
-- [How To Ask Questions - the guide](http://www.catb.org/esr/faqs/smart-questions.html): also in [video form](https://www.youtube.com/results?search_query=How+To+Ask+Questions+The+Smart+Way).
+## 設定
 
-## Commonly used syntax
-### minecraft version specific code
-you can use `if` block in your source code (not in the build script) to apply or remove minecraft version specific code.
-When the stonecutter evaluate the codes, for example; reload the gradle, building, ofc runClient or something else, 
-if the current active version (defined at `stonecutter.gradle.kts#L15`) does not meet the conditions, that code is commented out in a comment block
-```java
-//some code...
-//? if >=1.21.3 {
-//version specific code...
-//?}
-// another some code...
-```
-ofc you can also use `else` and `else if` block, like this.
-```java
-public static MutableComponent literal(String string) {
-    //? if <=1.18.2 {
-    // only uncommented and can be evaluated if current version is under 1.18.2 (<=1.18.2)
-    /*return new TextComponent(string);
-     *///?} else {
-    return Component.literal(string);
-    //?}
+Fabric Loader 0.20.0以上と対応するFabric APIを使用します。
+Mod MenuとYetAnotherConfigLib（YACL）を導入すると、Mod Menu → Optane → 設定 から有効・無効を切り替えられます。両方とも任意依存です。
+
+既定は有効です。設定画面で変更を保存すると `config/optane.json` に反映されます。
+画面を使わない場合は次の内容でファイルを作ると、次回起動時から無効になります。
+
+```json
+{
+  "enabled": false
 }
 ```
-and you can nest the `if` block up to 10 times.
-```java
-//? if <=1.18.2 {
-/*public void registerCommands() {
-	CommandRegistrationCallback.EVENT.register((dispatcher, dedicated) -> InfinoteCommand.register(dispatcher));
-}
- *///?} else {
-public void registerCommands() {
-	CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-		TemplateCommand.register(dispatcher, registryAccess);
-		//? if >=1.20.3 {
-        // only uncommented and can be evaluated if current version is >=1.18.2 && 1.20.3
 
-        ExampleCommand.register(dispatcher);
-		//?}
-	});
-}
-//?}
-```
-if the version specific code is only one line and in the `if` block, not `else` or `else if`, you can omit the bracket, but I recommend not.
+## 開発
 
+JDK 25でGradle Wrapperを実行します。Windowsでは `./gradlew` を `.\gradlew.bat` に読み替えてください。
+
+| コマンド | 用途 |
+| --- | --- |
+| `./gradlew buildAndCollect` | 両版のビルドと自動テスト。成果物は `build/libs/0.1.0/` |
+| `./gradlew :1.21.11:runClient` | 1.21.11を `versions/1.21.11/run/` で起動 |
+| `./gradlew :26.4.1:runClient` | 26.4.1を `versions/26.4.1/run/` で起動 |
+| `./gradlew runClientCurrentVersion` | Stonecutterで選択した版を起動 |
+
+開発時はMod MenuとYACLを標準で読み込みます。**実クライアントは必ず1版ずつ起動し、終了を確認してから次の版へ進みます。**
+
+[開発方針と進捗](docs/README.md) · [クライアント検証とCodex Cloud](docs/testing.md) · [互換性](docs/compatibility.md) · [性能試験](docs/performance.md)
