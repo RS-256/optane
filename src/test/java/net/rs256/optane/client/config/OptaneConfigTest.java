@@ -1,4 +1,4 @@
-package io.github.rs256.optane.client.config;
+package net.rs256.optane.client.config;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

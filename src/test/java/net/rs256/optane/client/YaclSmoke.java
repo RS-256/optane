@@ -1,8 +1,8 @@
-package io.github.rs256.optane.client;
+package net.rs256.optane.client;
 
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.gui.YACLScreen;
-import io.github.rs256.optane.client.config.OptaneConfig;
+import net.rs256.optane.client.config.OptaneConfig;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;

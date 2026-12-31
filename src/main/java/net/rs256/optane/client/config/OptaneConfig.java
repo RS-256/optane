@@ -1,4 +1,4 @@
-package io.github.rs256.optane.client.config;
+package net.rs256.optane.client.config;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;

@@ -1,4 +1,4 @@
-package io.github.rs256.optane.client;
+package net.rs256.optane.client;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -32,7 +32,7 @@ class ClientJarTest {
                 assertFalse(mod.getAsJsonObject("depends").has(id));
             }
             for (var entry : jar.stream().filter(e -> e.getName().endsWith(".class")).toList()) {
-                assertTrue(entry.getName().startsWith("io/github/rs256/optane/client/"), entry.getName());
+                assertTrue(entry.getName().startsWith("net/rs256/optane/client/"), entry.getName());
                 String bytes = new String(jar.getInputStream(entry).readAllBytes(), StandardCharsets.ISO_8859_1);
                 assertFalse(bytes.contains("net/minecraft/server/"), entry.getName());
                 assertFalse(bytes.contains("net/fabricmc/fabric/api/networking/"), entry.getName());

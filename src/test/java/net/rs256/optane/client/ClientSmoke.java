@@ -1,7 +1,7 @@
-package io.github.rs256.optane.client;
+package net.rs256.optane.client;
 
 import com.terraformersmc.modmenu.api.ModMenuApi;
-import io.github.rs256.optane.client.config.OptaneModMenu;
+import net.rs256.optane.client.config.OptaneModMenu;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;

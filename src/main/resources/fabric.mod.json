@@ -11,8 +11,8 @@
   "license": "CC0-1.0",
   "environment": "client",
   "entrypoints": {
-    "client": ["io.github.rs256.optane.client.OptaneClient"],
-    "modmenu": ["io.github.rs256.optane.client.config.OptaneModMenu"]
+    "client": ["net.rs256.optane.client.OptaneClient"],
+    "modmenu": ["net.rs256.optane.client.config.OptaneModMenu"]
   },
   "depends": {
     "minecraft": "${minecraft}",

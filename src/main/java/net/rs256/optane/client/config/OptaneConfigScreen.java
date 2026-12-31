@@ -1,11 +1,11 @@
-package io.github.rs256.optane.client.config;
+package net.rs256.optane.client.config;
 
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
-import io.github.rs256.optane.client.OptaneClient;
+import net.rs256.optane.client.OptaneClient;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 

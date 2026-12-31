@@ -1,6 +1,6 @@
-package io.github.rs256.optane.client;
+package net.rs256.optane.client;
 
-import io.github.rs256.optane.client.config.OptaneConfig;
+import net.rs256.optane.client.config.OptaneConfig;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 

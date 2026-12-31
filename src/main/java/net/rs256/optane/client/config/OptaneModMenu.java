@@ -1,4 +1,4 @@
-package io.github.rs256.optane.client.config;
+package net.rs256.optane.client.config;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
