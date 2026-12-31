@@ -1,0 +1,69 @@
+name: Shadow benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'feature/**']
+    paths:
+      - .github/workflows/benchmark.yml
+      - .github/scripts/summarize-shadows.mjs
+      - src/test/java/net/rs256/optane/client/config/Shadow*.java
+      - src/test/java/net/rs256/optane/client/testmixin/**
+      - src/main/java/net/rs256/optane/client/mixin/EntityShadowMixin.java
+
+permissions:
+  contents: read
+
+concurrency:
+  group: optane-client-test
+  cancel-in-progress: false
+
+jobs:
+  client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Install virtual display, software rendering drivers and narrator library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri mesa-vulkan-drivers flite1-dev
+      - name: Verify shadows and measure CPU cost in separate clients
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          set -euo pipefail
+          mkdir -p build/shadows
+          { git rev-parse HEAD; java -version; lscpu; } 2>&1 | tee build/shadows/host.txt
+          for version in 1.21.11 26.4.1; do
+            for count in true false; do
+              args=()
+              if [[ "$count" == true ]]; then args+=(-PcountLookups); fi
+              log="build/shadows/$version-$count.log"
+              echo "::group::Minecraft $version (count=$count)"
+              timeout 10m xvfb-run -a -s '-screen 0 1280x720x24' \
+                ./gradlew ":${version}:runClientBenchmark" --no-parallel --console=plain --stacktrace "${args[@]}" \
+                2>&1 | tee "$log"
+              echo '::endgroup::'
+              grep -Fq "Optane shadow benchmark passed (count=$count)" "$log"
+            done
+            node .github/scripts/summarize-shadows.mjs "$version" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Save raw metrics, environment and logs
+        if: "!cancelled()"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shadow-benchmark
+          path: |
+            build/shadows/
+            versions/*/build/clientBenchmark/crash-reports/*.txt
+          retention-days: 14

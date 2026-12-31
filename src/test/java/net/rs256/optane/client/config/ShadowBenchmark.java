@@ -40,6 +40,7 @@ public final class ShadowBenchmark implements FabricClientGameTest {
             for (Scene scene : Scene.values()) {
                 Sample[] samples = samples(client, scene);
                 verify(client, scene, samples, config);
+                if (!COUNT_LOOKUPS) ShadowTiming.measure(client, scene, samples, config);
             }
         } finally {
             config.setEnabled(master);
