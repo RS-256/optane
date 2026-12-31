@@ -1,0 +1,6 @@
+{
+  "optane.config.title": "Optane",
+  "optane.config.general": "General",
+  "optane.config.enabled": "Enable Optane",
+  "optane.config.enabled.description": "Allow Optane's rendering optimizations. Turning this off leaves other mods' settings unchanged."
+}

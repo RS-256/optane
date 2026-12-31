@@ -1,0 +1,6 @@
+{
+  "optane.config.title": "Optane",
+  "optane.config.general": "一般",
+  "optane.config.enabled": "Optane を有効にする",
+  "optane.config.enabled.description": "Optane の描画最適化を許可します。オフにしても他の Mod の設定は変わりません。"
+}

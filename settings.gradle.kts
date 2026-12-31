@@ -15,15 +15,10 @@ plugins {
 
 stonecutter {
     create(rootProject) {
-        // Add or remove MC versions to support.
-        // See https://stonecutter.kikugie.dev/wiki/start/#choosing-minecraft-versions
         versions("1.21.11").buildscript("build.obfuscated.gradle.kts")
-        versions("26.4").buildscript("build.unobfuscated.gradle.kts")
-
-
-        // The version whose source tree lives in src/ (also used as VCS HEAD)
-        vcsVersion = "26.4"
+        versions("26.4.1").buildscript("build.unobfuscated.gradle.kts")
+        vcsVersion = "26.4.1"
     }
 }
 
-rootProject.name = "Template"
+rootProject.name = "Optane"

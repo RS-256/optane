@@ -1,38 +1,27 @@
 {
   "schemaVersion": 1,
   "id": "${id}",
-  "version": "${version}",
   "name": "${name}",
-  "description": "This is an example description! Tell everyone what your mod is about!",
-  "authors": [
-    "Me!"
-  ],
+  "version": "${version}",
+  "description": "Client-side rendering optimizations for Minecraft.",
   "contact": {
-    "homepage": "https://stonecutter.kikugie.dev/",
-    "sources": "https://codeberg.org/stonecutter/template-fabric"
+    "sources": "https://github.com/RS-256/optane",
+    "issues": "https://github.com/RS-256/optane/issues"
   },
   "license": "CC0-1.0",
-  "icon": "assets/template/icon.png",
-  "environment": "*",
+  "environment": "client",
   "entrypoints": {
-    "main": [
-      "com.example.TemplateMod"
-    ],
-    "client": [
-      "com.example.client.TemplateModClient"
-    ]
+    "client": ["io.github.rs256.optane.client.OptaneClient"],
+    "modmenu": ["io.github.rs256.optane.client.config.OptaneModMenu"]
   },
-  "mixins": [
-    "template.mixins.json",
-    {
-      "config": "templateClient.mixins.json",
-      "environment": "client"
-    }
-  ],
-  "accessWidener": "${accesswidener}",
   "depends": {
-    "fabricloader": "${fabricLoader}",
     "minecraft": "${minecraft}",
-    "${fabricApiKey}": "${fabricAPI}"
+    "java": ">=${java}",
+    "fabricloader": ">=${loader}",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*",
+    "yet_another_config_lib_v3": "*"
   }
 }
