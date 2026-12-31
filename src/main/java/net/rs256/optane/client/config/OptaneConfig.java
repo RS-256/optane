@@ -57,7 +57,7 @@ public final class OptaneConfig {
         return enabled && shadowChunks;
     }
 
-    boolean shadowChunks() {
+    public boolean shadowChunks() {
         return shadowChunks;
     }
 
