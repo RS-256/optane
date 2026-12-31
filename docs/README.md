@@ -58,3 +58,4 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 | 2026-12-31 | 所有ドメインに合わせて基本パッケージとGradle groupを `net.rs256.optane` に統一。ローカル負荷を避けるため、機能単位のリモート比較を採用 | 最初の描画機能に、固定入力での出力照合と処理全体の計測を用意する |
 | 2026-12-31 | [GitHub Actions](testing.md#github-actions)に両版のビルド・JUnit・クライアント起動試験を追加 | 性能測定の自動化は最初の最適化機能に合わせて検討する |
 | 2027-01-01 | [足元の影のチャンク再利用](results/2027-01-01-shadows.md)を試作。両版で混合・牛の影抽出のCPU時間が短縮。全体への効果は未測定のため既定OFF | Optane未導入との差、境界での負担、Sodium・Irisを含む構成での出力とフレーム時間を検証 |
+| 2027-01-01 | mainの[Build](https://github.com/RS-256/optane/actions/runs/53004712336)・[Client test](https://github.com/RS-256/optane/actions/runs/53004712371)が成功。両版でYACLありの設定保存とYACLなしの起動を確認。[別CPUでの追試](results/2027-01-01-shadows.md#mainでの追試)でも混合と牛で短縮し、4チャンクの角では両版で小幅に悪化 | 試験機能は既定OFFを維持。再利用できない入力の割合と追加負担を調べる |
