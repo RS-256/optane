@@ -12,7 +12,10 @@ public final class ClientSmoke implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        if (System.getProperty("fabric.client.gametest") != null) return;
+        if (Boolean.getBoolean("optane.benchmark")) {
+            net.rs256.optane.client.config.ShadowBenchmark.start();
+            return;
+        }
         boolean expected = Boolean.parseBoolean(System.getProperty("optane.test.yacl"));
         FabricLoader loader = FabricLoader.getInstance();
         if (loader.isModLoaded("yet_another_config_lib_v3") != expected) {

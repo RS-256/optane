@@ -32,7 +32,7 @@ final class ShadowTiming {
 
         for (int pair = 0; pair < 15; pair++) {
             boolean control = pair % 3 == 0;
-            boolean firstOn = !control && pair % 2 == 0;
+            boolean firstOn = pair % 3 == 2;
             boolean secondOn = !control && !firstOn;
             Times first = sample(client, samples, config, firstOn, repeats);
             Times second = sample(client, samples, config, secondOn, repeats);

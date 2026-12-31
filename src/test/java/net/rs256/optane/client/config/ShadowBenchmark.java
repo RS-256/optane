@@ -1,32 +1,72 @@
 package net.rs256.optane.client.config;
 
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.rs256.optane.client.OptaneClient;
+import net.rs256.optane.client.testmixin.CreateWorldInvoker;
 import net.rs256.optane.client.testmixin.ShadowInvoker;
 
 import java.util.List;
 import java.util.Random;
 
-public final class ShadowBenchmark implements FabricClientGameTest {
+public final class ShadowBenchmark {
     public static final boolean COUNT_LOOKUPS = Boolean.getBoolean("optane.countLookups");
     public static int lookups;
 
-    @Override
-    public void runTest(ClientGameTestContext context) {
-        try (var world = context.worldBuilder().create()) {
-            context.waitFor(client -> client.level != null && client.player != null
-                    && client.level.hasChunkAt(new BlockPos(-1, 0, -1))
-                    && client.level.hasChunkAt(new BlockPos(0, 0, 0)), 600);
-            context.runOnClient(ShadowBenchmark::run);
+    private boolean creating;
+    private boolean done;
+    private int ticks;
+
+    public static void start() {
+        ClientTickEvents.END_CLIENT_TICK.register(new ShadowBenchmark()::tick);
+    }
+
+    private static net.minecraft.client.gui.screens.Screen screen(Minecraft client) {
+        //? if >=26 {
+        return client.gui.screen();
+        //?} else {
+        /*return client.screen;
+        *///?}
+    }
+
+    private void tick(Minecraft client) {
+        if (done || !client.isGameLoadFinished()) return;
+        if (!creating) {
+            creating = true;
+            client.options.pauseOnLostFocus = false;
+            client.options.renderDistance().set(4);
+            CreateWorldScreen.openFresh(client, () -> { throw new AssertionError("Cancelled test world"); });
+            var screen = (CreateWorldScreen) screen(client);
+            var settings = screen.getUiState();
+            var presets = settings.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET);
+            settings.setWorldType(new WorldCreationUiState.WorldTypeEntry(presets.getOrThrow(WorldPresets.FLAT)));
+            settings.setSeed("1");
+            settings.setGenerateStructures(false);
+            ((CreateWorldInvoker) screen).optane$create();
+            return;
         }
+        if (++ticks > 2400) throw new AssertionError("World not ready: " + screen(client));
+        if (client.level == null || client.player == null || screen(client) != null) return;
+        for (int x : new int[]{-1, 0}) {
+            for (int z : new int[]{-1, 0}) {
+                if (!client.level.hasChunkAt(new BlockPos(x, 0, z))) return;
+                int y = client.level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                if (client.level.getMaxLocalRawBrightness(new BlockPos(x, y, z)) <= 3) return;
+            }
+        }
+        done = true;
+        run(client);
         System.out.println("Optane shadow benchmark passed (count=" + COUNT_LOOKUPS + ")");
+        client.stop();
     }
 
     private static void run(Minecraft client) {

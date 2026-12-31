@@ -32,7 +32,7 @@ loom {
         source(sourceSets.test.get())
         isIdeConfigGenerated = false
         runDir("build/clientBenchmark")
-        property("fabric.client.gametest", "true")
+        property("optane.benchmark", "true")
         property("optane.countLookups", providers.gradleProperty("countLookups").isPresent.toString())
     }
 }
