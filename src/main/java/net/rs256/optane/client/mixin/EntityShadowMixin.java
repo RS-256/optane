@@ -22,14 +22,19 @@ abstract class EntityShadowMixin {
             target = "Lnet/minecraft/world/level/Level;getChunk(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/chunk/ChunkAccess;"))
     private ChunkAccess optane$shadowChunk(Level level, BlockPos pos, Operation<ChunkAccess> lookup,
                                           @Share("lastChunk") LocalRef<LevelChunk> last) {
-        OptaneConfig config = OptaneClient.config();
-        if (config == null || !config.useShadowChunks() || level.getClass() != ClientLevel.class) {
-            return lookup.call(level, pos);
-        }
-
+        // Only an enabled lookup on this extraction's client level can populate last.
         LevelChunk previous = last.get();
-        if (previous != null && previous.getPos().contains(pos)) {
-            return previous;
+        if (previous != null) {
+            var origin = previous.getPos();
+            // Clearing the low four bits rounds down to the chunk origin, including for negative X/Z.
+            if (origin.getMinBlockX() == (pos.getX() & ~15) && origin.getMinBlockZ() == (pos.getZ() & ~15)) {
+                return previous;
+            }
+        } else {
+            OptaneConfig config = OptaneClient.config();
+            if (config == null || !config.useShadowChunks() || level.getClass() != ClientLevel.class) {
+                return lookup.call(level, pos);
+            }
         }
 
         ChunkAccess chunk = lookup.call(level, pos);
