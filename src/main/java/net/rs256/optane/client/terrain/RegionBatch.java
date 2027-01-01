@@ -3,6 +3,7 @@ package net.rs256.optane.client.terrain;
 //? if >=26 {
 import net.caffeinemc.mods.sodium.client.gpu.device.batch.MultiDrawBatch;
 import net.rs256.optane.client.terrain.mixin.BatchAccess;
+import net.rs256.optane.client.profile.FrameMetrics;
 import org.lwjgl.system.Pointer;
 
 import java.nio.ByteBuffer;
@@ -76,6 +77,7 @@ public final class RegionBatch implements AutoCloseable {
 
     public void flush() {
         if (draws == 0) return;
+        if (FrameMetrics.current != null) FrameMetrics.current.merged += regions - 1;
         program.draw(draws, offsets, counts, bases, constants, ids);
         regions = draws = 0;
     }

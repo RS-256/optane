@@ -12,6 +12,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
 import net.rs256.optane.client.terrain.OcclusionPass;
 import net.rs256.optane.client.terrain.TerrainSupport;
+import net.rs256.optane.client.profile.FrameMetrics;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -37,9 +38,16 @@ abstract class TerrainMixin {
                                   java.nio.ByteBuffer bytes, Operation<Void> original,
                                   @Local(argsOnly = true) TerrainRenderPass pass, @Local RenderRegion region,
                                   @Local net.caffeinemc.mods.sodium.client.gpu.device.batch.MultiDrawBatch batch) {
-        if (optane$batch != null && pass == DefaultTerrainRenderPasses.SOLID
-                && optane$batch.enqueue(region.getResources().getGeometryBuffer(), batch, bytes)) return;
+        FrameMetrics row = pass == DefaultTerrainRenderPasses.SOLID ? FrameMetrics.current : null;
+        if (optane$batch != null && pass == DefaultTerrainRenderPasses.SOLID) {
+            long t = row == null ? 0 : row.prepStart();
+            boolean queued = optane$batch.enqueue(region.getResources().getGeometryBuffer(), batch, bytes);
+            if (row != null) row.prepared(t);
+            if (queued) return;
+        }
+        long t = row == null ? 0 : System.nanoTime();
         original.call(target, bytes);
+        if (row != null) row.uploaded(t, 20);
     }
 
     @Inject(method = "render", at = @At(value = "INVOKE",
@@ -54,7 +62,11 @@ abstract class TerrainMixin {
 
     @Inject(method = "render", at = @At("HEAD"))
     private void optane$start(CallbackInfo ci, @Local(argsOnly = true) TerrainRenderPass pass) {
+        FrameMetrics row = pass == DefaultTerrainRenderPasses.SOLID ? FrameMetrics.current : null;
+        if (row != null) row.startSolid(TerrainSupport.standardPass());
         optane$active = pass == DefaultTerrainRenderPasses.SOLID && TerrainSupport.enabled();
+        long t = row == null ? 0 : row.prepStart();
+        boolean overhead = optane$active || optane$batch != null;
         if (pass == DefaultTerrainRenderPasses.SOLID) {
             if (TerrainSupport.batching()) {
                 //? if >=26 {
@@ -72,7 +84,54 @@ abstract class TerrainMixin {
             if (optane$occlusion == null) optane$occlusion = new OcclusionPass();
             optane$occlusion.reset();
         }
+        if (row != null && (overhead || optane$batch != null)) row.prepared(t);
     }
+
+    @Inject(method = "render", at = @At("RETURN"), require = 0)
+    private void optane$end(CallbackInfo ci, @Local(argsOnly = true) TerrainRenderPass pass) {
+        FrameMetrics row = FrameMetrics.current;
+        if (row != null && pass == DefaultTerrainRenderPasses.SOLID) row.endSolid();
+    }
+
+    @Inject(method = "fillCommandBuffer", at = @At("HEAD"), require = 0)
+    private static void optane$fillStart(CallbackInfo ci, @Local(argsOnly = true) TerrainRenderPass pass) {
+        FrameMetrics row = FrameMetrics.current;
+        if (row != null && pass == DefaultTerrainRenderPasses.SOLID) row.fillStart = System.nanoTime();
+    }
+
+    @Inject(method = "fillCommandBuffer", at = @At("RETURN"), require = 0)
+    private static void optane$fillEnd(CallbackInfo ci, @Local(argsOnly = true) TerrainRenderPass pass) {
+        FrameMetrics row = FrameMetrics.current;
+        if (row != null && pass == DefaultTerrainRenderPasses.SOLID) {
+            row.fillNs += System.nanoTime() - row.fillStart;
+            row.fills++;
+        }
+    }
+
+    //? if >=26 {
+    @Inject(method = "prepare", at = @At("HEAD"), require = 0)
+    private void optane$prepareStart(CallbackInfo ci) {
+        if (FrameMetrics.current != null) FrameMetrics.current.prepareStart = System.nanoTime();
+    }
+
+    @Inject(method = "prepare", at = @At("RETURN"), require = 0)
+    private void optane$prepareEnd(CallbackInfo ci) {
+        FrameMetrics row = FrameMetrics.current;
+        if (row != null) row.allPrepareNs += System.nanoTime() - row.prepareStart;
+    }
+    //?} else {
+    /*@Inject(method = "setModelMatrixUniforms", at = @At("HEAD"), require = 0)
+    private static void optane$uniformStart(CallbackInfo ci) {
+        FrameMetrics row = FrameMetrics.current;
+        if (row != null && row.solidStart != 0) row.constantsStart = System.nanoTime();
+    }
+
+    @Inject(method = "setModelMatrixUniforms", at = @At("RETURN"), require = 0)
+    private static void optane$uniformEnd(CallbackInfo ci) {
+        FrameMetrics row = FrameMetrics.current;
+        if (row != null && row.solidStart != 0) row.uploaded(row.constantsStart, 0);
+    }
+    *///?}
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = DRAW), require = 0)
     private void optane$draw(
@@ -89,13 +148,22 @@ abstract class TerrainMixin {
             @Local(argsOnly = true) CameraTransform camera,
             @Local(argsOnly = true) ChunkRenderListIterable lists,
             @Local(argsOnly = true) TerrainRenderPass pass) {
+        FrameMetrics row = pass == DefaultTerrainRenderPasses.SOLID ? FrameMetrics.current : null;
+        if (row != null) row.regions++;
         //? if >=26 {
         if (optane$batch != null && pass == DefaultTerrainRenderPasses.SOLID && optane$batch.consumed()) return;
         //?} else {
-        /*if (optane$batch != null && pass == DefaultTerrainRenderPasses.SOLID
-                && optane$batch.draw(commands, tessellation, batch)) return;
+        /*if (optane$batch != null && pass == DefaultTerrainRenderPasses.SOLID) {
+            long t = row == null ? 0 : row.prepStart();
+            boolean handled = optane$batch.draw(commands, tessellation, batch);
+            if (row != null) row.prepared(t);
+            if (handled) return;
+        }
         *///?}
+        long prep = row != null && optane$active ? row.prepStart() : 0;
         boolean conditional = optane$active && optane$occlusion.begin(matrices, camera, region, lists);
+        if (row != null && optane$active) row.prepared(prep);
+        long t = row == null ? 0 : System.nanoTime();
         try {
             //? if >=26 {
             original.call(batch, context);
@@ -104,6 +172,7 @@ abstract class TerrainMixin {
             *///?}
         } finally {
             if (conditional) optane$occlusion.endConditional();
+            if (row != null) row.submitted(t, batch.size);
         }
     }
 

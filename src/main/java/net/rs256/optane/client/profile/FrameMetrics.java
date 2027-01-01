@@ -62,6 +62,7 @@ public final class FrameMetrics {
 
     public void endSolid() {
         solidNs += System.nanoTime() - solidStart;
+        solidStart = 0;
         if (passes == 1 && supported) DebugProfiler.stamp(3);
     }
 
