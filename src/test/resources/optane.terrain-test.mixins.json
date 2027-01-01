@@ -2,6 +2,6 @@
   "required": true,
   "package": "net.rs256.optane.client.terrain.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["TerrainProbe", "CheckOcclusion"],
+  "client": ["TerrainProbe", "CheckOcclusion", "CheckBatch", "CompareTerrain"],
   "injectors": { "defaultRequire": 1 }
 }

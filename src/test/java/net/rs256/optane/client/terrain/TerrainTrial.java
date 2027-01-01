@@ -8,7 +8,6 @@ import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.rs256.optane.client.testmixin.CreateWorldInvoker;
 import net.rs256.optane.client.config.TerrainSettings;
 import org.lwjgl.opengl.GL33C;
-import static org.lwjgl.opengl.GL33C.*;
 
 public final class TerrainTrial {
     public static boolean probing, verifying;
@@ -80,7 +79,9 @@ public final class TerrainTrial {
             System.out.printf("OPTANE_TERRAIN,%d,%d,%d,%d,%d,%d,%d%n", view, calls, draws, shared, compatible, empty, emptyDraws);
         }
         if (++view == 8) {
-            if (Boolean.getBoolean("optane.timeTerrain")) {
+            if (BatchTrial.ENABLED) {
+                BatchTrial.finish();
+            } else if (Boolean.getBoolean("optane.timeTerrain")) {
                 System.out.println("OPTANE_VALIDATE," + tested + "," + rejected);
                 if (tested == 0) throw new AssertionError("No occlusion checks");
             }
@@ -89,6 +90,7 @@ public final class TerrainTrial {
             return;
         }
         client.player.setYRot(view * 45);
+        BatchTrial.nextView();
         client.player.setXRot(8);
         startPass = passes;
         calls = draws = shared = compatible = empty = emptyDraws = 0;
@@ -118,29 +120,6 @@ public final class TerrainTrial {
         }
         GL33C.glDeleteQueries(query);
         query = 0;
-        if (!inspected) inspectProgram();
-    }
-
-    private static boolean inspected;
-
-    private static void inspectProgram() {
-        inspected = true;
-        int p = glGetInteger(GL_CURRENT_PROGRAM);
-        System.out.println("BATCH_GL " + p + " drawParams=" + org.lwjgl.opengl.GL.getCapabilities().GL_ARB_shader_draw_parameters);
-        int[] shaders = new int[glGetProgrami(p, GL_ATTACHED_SHADERS)];
-        glGetAttachedShaders(p, (int[]) null, shaders);
-        for (int shader : shaders) {
-            if (glGetShaderi(shader, GL_SHADER_TYPE) != GL_VERTEX_SHADER) continue;
-            String source = glGetShaderSource(shader);
-            System.out.println("BATCH_GL length=" + source.length());
-            source.lines().filter(l -> l.contains("Region") || l.contains("CurrentTime") || l.contains("void main")
-                    || l.contains("version ") || l.contains("SectionTime") || l.contains("push_constant"))
-                    .forEach(l -> System.out.println("BATCH_GL " + l));
-        }
-        for (int i = 0; i < glGetProgrami(p, GL_ACTIVE_UNIFORMS); i++) {
-            String name = glGetActiveUniformName(p, i);
-            if (glGetUniformLocation(p, name) >= 0) System.out.println("BATCH_GL uniform=" + name);
-        }
     }
 
     private static int tested, rejected, reference;
@@ -164,6 +143,7 @@ public final class TerrainTrial {
     }
 
     public static void solidPass() {
+        if (BatchTrial.time != 0) return;
         FrameTrial.endFrame();
         passes++;
         lastRegion = lastBuffer = null;

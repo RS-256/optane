@@ -16,10 +16,22 @@ function median(list) {
 const sum = list => list.reduce((a,b) => a+b,0);
 const fps = ns => 1e9 * ns.length / sum(ns);
 const p95 = ns => [...ns].sort((a,b) => a-b)[Math.ceil(ns.length*.95)-1]/1e6;
-const validation = read('OPTANE_VALIDATE', 'probed,rejected');
-assert.equal(validation.length, 1);
-const [probed, rejected] = validation[0].map(Number);
-assert.ok(probed > 0 && rejected >= 0 && rejected <= probed);
+let result;
+if (process.argv[3] === 'batching') {
+  const rows = read('OPTANE_BATCH', 'views,verifiedViews,pixels,inputs,outputs');
+  assert.equal(rows.length, 1);
+  const [views, verified, pixels, inputs, outputs] = rows[0].map(Number);
+  assert.ok(views === 8 && verified > 0 && pixels > 0 && inputs > outputs && outputs > 0);
+  const unit = version === '1.21.11' ? 'indexed ranges' : 'multi-draw calls';
+  result = 'Batching: ' + inputs + ' → ' + outputs + ' ' + unit + ' on the optimized path. ' +
+    views + ' matching color/depth comparisons, ' + verified + ' with batched geometry and nonempty depth.';
+} else {
+  const validation = read('OPTANE_VALIDATE', 'probed,rejected');
+  assert.equal(validation.length, 1);
+  const [probed, rejected] = validation[0].map(Number);
+  assert.ok(probed > 0 && rejected >= 0 && rejected <= probed);
+  result = 'Checked ' + probed + ' bounds, verified ' + rejected + ' rejections against real draws.';
+}
 const frames = read('OPTANE_FRAMES', 'view,pair,order,' +
   Array.from({length:24}, (_,i) => 'frame_' + (i+1) + '_ns').join(','));
 const off = [], on = [], changes = [], noise = [];
@@ -41,7 +53,7 @@ for (const [idx, [view, pair, order, ...raw]] of frames.entries()) {
   }
 }
 console.log('## Minecraft ' + version + ' / Sodium / software OpenGL');
-console.log('Checked ' + probed + ' bounds, verified ' + rejected + ' rejections against real draws.');
+console.log(result);
 console.log('FPS ' + fps(off).toFixed(2) + ' → ' + fps(on).toFixed(2) +
   ', p95 ms ' + p95(off).toFixed(2) + ' → ' + p95(on).toFixed(2));
 console.log('Median paired frame time reduction ' + median(changes).toFixed(2) +

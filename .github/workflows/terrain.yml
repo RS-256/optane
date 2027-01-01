@@ -2,6 +2,12 @@ name: Sodium terrain
 
 on:
   workflow_dispatch:
+    inputs:
+      feature:
+        type: choice
+        options: [batching, occlusion]
+        default: batching
+        description: Terrain optimization to compare
   push:
     branches: [main, 'feature/sodium-terrain', 'feature/sodium-batching']
     paths:
@@ -44,7 +50,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/terrain
           { git rev-parse HEAD; java -version; lscpu; } 2>&1 | tee build/terrain/host.txt
-          export JAVA_TOOL_OPTIONS="-Doptane.timeTerrain=false"
+          export JAVA_TOOL_OPTIONS="-Doptane.timeTerrain=true -Doptane.batchTrial=${{ inputs.feature != 'occlusion' }}"
           for version in 1.21.11 26.4.1; do
             log="build/terrain/$version.log"
             timeout 13m xvfb-run -a -s '-screen 0 1280x720x24' \
@@ -52,6 +58,7 @@ jobs:
               2>&1 | tee "$log"
             grep -Fq 'Optane terrain survey passed' "$log"
             grep 'OPTANE_TERRAIN,' "$log" > "build/terrain/$version.csv"
+            node .github/scripts/terrain.mjs "$version" "${{ inputs.feature || 'batching' }}" | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - name: Upload terrain results
         if: "!cancelled()"
