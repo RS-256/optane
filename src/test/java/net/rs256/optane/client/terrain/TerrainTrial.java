@@ -54,10 +54,17 @@ public final class TerrainTrial {
             var world = (CreateWorldScreen) screen(client);
             world.getUiState().setSeed("256");
             world.getUiState().setGenerateStructures(false);
+            if (ProfileTrial.ENABLED) {
+                // This long unattended run must never measure the death screen.
+                world.getUiState().setGameMode(
+                        net.minecraft.client.gui.screens.worldselection.WorldCreationUiState.SelectedGameMode.CREATIVE);
+            }
             ((CreateWorldInvoker) world).optane$create();
             return;
         }
         if (++ticks > 11000) throw new AssertionError("No terrain progress: " + screen(client) + " passes=" + passes);
+        if (ProfileTrial.ENABLED && passes >= 100 && screen(client) != null)
+            throw new AssertionError("Interrupted profile: " + screen(client));
         if (client.level == null || client.player == null || screen(client) != null) return;
         if (passes < 100 || passes == startPass) return;
         if (ProfileTrial.ENABLED) {

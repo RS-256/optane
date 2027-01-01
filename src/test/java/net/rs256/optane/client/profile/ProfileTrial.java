@@ -35,6 +35,7 @@ public final class ProfileTrial {
             return;
         }
         if (first < 0) {
+            if (!client.player.getAbilities().instabuild) throw new AssertionError("Expected a creative test world");
             first = passes;
             client.options.entityShadows().set(true);
             DebugProfiler.toggle(client, false);
