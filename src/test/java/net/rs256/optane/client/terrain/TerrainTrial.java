@@ -65,7 +65,7 @@ public final class TerrainTrial {
             return;
         }
         probing = false;
-        if (view >= 0 && !timing) {
+        if (view >= 0 && !timing && Boolean.getBoolean("optane.timeTerrain")) {
             timing = true;
             FrameTrial.start(view, TerrainSettings::apply);
             return;
