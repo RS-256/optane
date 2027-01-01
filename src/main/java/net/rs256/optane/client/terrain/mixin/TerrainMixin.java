@@ -34,8 +34,11 @@ abstract class TerrainMixin {
     @WrapOperation(method = "render", at = @At(value = "INVOKE",
             target = "Lcom/mojang/renderpearl/api/commands/RenderPass;pushConstants(Ljava/nio/ByteBuffer;)V"), require = 0)
     private void optane$constants(com.mojang.renderpearl.api.commands.RenderPass target,
-                                  java.nio.ByteBuffer bytes, Operation<Void> original) {
-        if (optane$batch != null) optane$batch.capture(bytes);
+                                  java.nio.ByteBuffer bytes, Operation<Void> original,
+                                  @Local(argsOnly = true) TerrainRenderPass pass, @Local RenderRegion region,
+                                  @Local net.caffeinemc.mods.sodium.client.gpu.device.batch.MultiDrawBatch batch) {
+        if (optane$batch != null && pass == DefaultTerrainRenderPasses.SOLID
+                && optane$batch.enqueue(region.getResources().getGeometryBuffer(), batch, bytes)) return;
         original.call(target, bytes);
     }
 
@@ -87,8 +90,7 @@ abstract class TerrainMixin {
             @Local(argsOnly = true) ChunkRenderListIterable lists,
             @Local(argsOnly = true) TerrainRenderPass pass) {
         //? if >=26 {
-        if (optane$batch != null && pass == DefaultTerrainRenderPasses.SOLID
-                && optane$batch.enqueue(region.getResources().getGeometryBuffer(), batch)) return;
+        if (optane$batch != null && pass == DefaultTerrainRenderPasses.SOLID && optane$batch.consumed()) return;
         //?} else {
         /*if (optane$batch != null && pass == DefaultTerrainRenderPasses.SOLID
                 && optane$batch.draw(commands, tessellation, batch)) return;
@@ -108,6 +110,9 @@ abstract class TerrainMixin {
     @Inject(method = "delete", at = @At("HEAD"))
     private void optane$release(CallbackInfo ci) {
         if (optane$occlusion != null) optane$occlusion.close();
-        if (optane$batch != null) optane$batch.close();
+        if (optane$batch != null) {
+            optane$batch.close();
+            optane$batch = null;
+        }
     }
 }

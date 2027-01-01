@@ -20,35 +20,28 @@ public final class RegionBatch implements AutoCloseable {
 
     private Object bound;
     private int draws, regions;
-    private long first, second;
-    private int id;
-    private boolean captured, checked, usable;
+    private boolean sawDraw, queued, checked, usable;
 
     public void start() {
         bound = null;
-        checked = captured = usable = false;
+        checked = sawDraw = queued = usable = false;
         regions = draws = 0;
     }
 
-    // The stack buffer expires before Sodium calls draw. Copy exactly the bytes
-    // Sodium sends, including the fade time sampled for this particular region.
-    public void capture(ByteBuffer data) {
-        captured = data.remaining() == 20;
-        if (captured) {
-            long ptr = memAddress(data);
-            first = memGetLong(ptr);
-            second = memGetLong(ptr + 8);
-            id = memGetInt(ptr + 16);
-        }
+    // If another mod removed the draw hook, never divert the constant upload.
+    public boolean consumed() {
+        sawDraw = true;
+        boolean skip = queued;
+        queued = false;
+        return skip;
     }
 
-    public boolean enqueue(Object geometry, MultiDrawBatch batch) {
-        boolean valid = captured && geometry != null && batch instanceof BatchAccess
+    public boolean enqueue(Object geometry, MultiDrawBatch batch, ByteBuffer data) {
+        boolean valid = data.remaining() == 20 && geometry != null && batch instanceof BatchAccess
                 && batch.size > 0 && batch.size <= LIMIT;
-        captured = false;
         // The first normal draw binds the pipeline, vertex array, shared index
         // buffer and textures. Only consecutive draws with those bindings qualify.
-        if (!valid || bound != geometry) {
+        if (!sawDraw || !valid || bound != geometry) {
             flush();
             bound = valid ? geometry : null;
             return false;
@@ -60,6 +53,12 @@ public final class RegionBatch implements AutoCloseable {
         if (!usable) return false;
         int n = batch.size;
         if (draws + n > LIMIT) flush();
+        // Copy the constants before the stack buffer expires. The data goes
+        // directly into the combined upload instead of RenderPearl's transient UBO.
+        long ptr = memAddress(data);
+        long first = memGetLong(ptr);
+        long second = memGetLong(ptr + 8);
+        int id = memGetInt(ptr + 16);
         BatchAccess command = (BatchAccess) batch;
         memCopy(command.optane$offsets(), offsets + (long) draws * Pointer.POINTER_SIZE, (long) n * Pointer.POINTER_SIZE);
         memCopy(command.optane$counts(), counts + draws * 4L, n * 4L);
@@ -71,6 +70,7 @@ public final class RegionBatch implements AutoCloseable {
         }
         draws += n;
         regions++;
+        queued = true;
         return true;
     }
 

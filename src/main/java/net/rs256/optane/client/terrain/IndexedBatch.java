@@ -7,24 +7,26 @@ import net.caffeinemc.mods.sodium.client.gl.tessellation.GlTessellation;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.Pointer;
 
-import java.nio.IntBuffer;
+import java.nio.ByteBuffer;
 import java.util.IdentityHashMap;
 
 import static org.lwjgl.opengl.GL33C.*;
 
 public final class IndexedBatch implements AutoCloseable {
     private static final int MAX_INDICES = 1 << 20;
-    private static final int BUDGET = 8 * MAX_INDICES;
+    private static final int BUDGET = 32 * MAX_INDICES;
     private final IdentityHashMap<MultiDrawBatch, Entry> cache = new IdentityHashMap<>();
     private int frame, used;
-    private IntBuffer scratch;
+    private ByteBuffer scratch;
 
     private static final class Entry {
-        final int buffer, count;
+        final int buffer, count, base, bytes;
         final int[] ranges;
         int lastUse;
 
-        Entry(int buffer, int count, int[] ranges) {
+        Entry(int buffer, int count, int[] ranges, int base, int bytes) {
+            this.base = base;
+            this.bytes = bytes;
             this.buffer = buffer;
             this.count = count;
             this.ranges = ranges;
@@ -69,7 +71,7 @@ public final class IndexedBatch implements AutoCloseable {
             int saved = glGetInteger(GL_ELEMENT_ARRAY_BUFFER_BINDING);
             try {
                 glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, entry.buffer);
-                submit(batch, entry.count);
+                submit(batch, entry);
             } finally {
                 glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, saved);
             }
@@ -77,44 +79,56 @@ public final class IndexedBatch implements AutoCloseable {
         return true;
     }
 
-    private void submit(MultiDrawBatch batch, int indices) {
-        glDrawElements(GL_TRIANGLES, indices, GL_UNSIGNED_INT, 0L);
+    private void submit(MultiDrawBatch batch, Entry entry) {
+        if (entry.base >= 0)
+            glDrawElementsBaseVertex(GL_TRIANGLES, entry.count, GL_UNSIGNED_SHORT, 0L, entry.base);
+        else
+            glDrawElements(GL_TRIANGLES, entry.count, GL_UNSIGNED_INT, 0L);
     }
 
     private Entry build(MultiDrawBatch batch) {
         int total = 0;
+        int min = Integer.MAX_VALUE, end = 0;
         for (int i = 0; i < batch.size; i++) {
             int count = countOf(batch, i);
             if (!RegionIndices.supported(base(batch, i), count, offset(batch, i))
                     || count > MAX_INDICES - total) return null;
             total += count;
+            int first = base(batch, i);
+            min = Math.min(min, first);
+            end = Math.max(end, first + count / 6 * 4);
         }
-        if (total > BUDGET - used) return null;
-        if (scratch == null || scratch.capacity() < total) {
+        boolean compact = RegionIndices.compact(min, end);
+        int bytes = total * (compact ? 2 : 4);
+        if (bytes > BUDGET - used) return null;
+        if (scratch == null || scratch.capacity() < bytes) {
             if (scratch != null) MemoryUtil.memFree(scratch);
-            scratch = MemoryUtil.memAllocInt(Integer.highestOneBit(total - 1) << 1);
+            scratch = MemoryUtil.memAlloc(Integer.highestOneBit(bytes - 1) << 1);
         }
-        scratch.clear();
+        scratch.clear().limit(bytes);
+        var shorts = compact ? scratch.asShortBuffer() : null;
+        var ints = compact ? null : scratch.asIntBuffer();
         int[] ranges = new int[batch.size * 2];
         for (int i = 0; i < batch.size; i++) {
             int base = ranges[2*i] = base(batch, i);
             int count = ranges[2*i+1] = countOf(batch, i);
-            RegionIndices.append(scratch, base, count);
+            if (compact) RegionIndices.append(shorts, base - min, count);
+            else RegionIndices.append(ints, base, count);
         }
         int buffer = glGenBuffers();
         int saved = glGetInteger(GL_COPY_WRITE_BUFFER);
         try {
             glBindBuffer(GL_COPY_WRITE_BUFFER, buffer);
-            glBufferData(GL_COPY_WRITE_BUFFER, scratch.flip(), GL_STATIC_DRAW);
-            if (glGetBufferParameteri(GL_COPY_WRITE_BUFFER, GL_BUFFER_SIZE) != total * 4) {
+            glBufferData(GL_COPY_WRITE_BUFFER, scratch, GL_STATIC_DRAW);
+            if (glGetBufferParameteri(GL_COPY_WRITE_BUFFER, GL_BUFFER_SIZE) != bytes) {
                 glDeleteBuffers(buffer);
                 return null;
             }
         } finally {
             glBindBuffer(GL_COPY_WRITE_BUFFER, saved);
         }
-        used += total;
-        return new Entry(buffer, total, ranges);
+        used += bytes;
+        return new Entry(buffer, total, ranges, compact ? min : -1, bytes);
     }
 
     private static long offset(MultiDrawBatch b, int i) {
@@ -131,7 +145,7 @@ public final class IndexedBatch implements AutoCloseable {
 
     private void release(Entry entry) {
         glDeleteBuffers(entry.buffer);
-        used -= entry.count;
+        used -= entry.bytes;
     }
 
     @Override public void close() {

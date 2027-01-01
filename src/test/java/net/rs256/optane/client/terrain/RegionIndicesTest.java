@@ -15,6 +15,20 @@ class RegionIndicesTest {
     }
 
     @Test
+    void rebasedUnsignedShortsMatchWideIndices() {
+        assertTrue(RegionIndices.compact(100000, 165535));
+        assertFalse(RegionIndices.compact(100000, 165536));
+        var narrow = java.nio.ShortBuffer.allocate(12);
+        var wide = IntBuffer.allocate(12);
+        for (int offset : new int[]{65531, 0}) {
+            RegionIndices.append(narrow, offset, 6);
+            RegionIndices.append(wide, 100000 + offset, 6);
+        }
+        for (int i = 0; i < 12; ++i)
+            assertEquals(wide.get(i), 100000 + Short.toUnsignedInt(narrow.get(i)));
+    }
+
+    @Test
     void ignoresUnsupportedRanges() {
         assertTrue(RegionIndices.supported(0, 6, 0));
         assertFalse(RegionIndices.supported(0, 6, 4));

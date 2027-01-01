@@ -22,8 +22,9 @@ abstract class CheckBatch {
     }
     //?} else {
     /*@Inject(method = "submit", at = @At("HEAD"))
-    private void optane$count(net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch batch,
-                              int indices, CallbackInfo ci) {
+    private void optane$count(CallbackInfo ci,
+            @com.llamalad7.mixinextras.sugar.Local(argsOnly = true)
+            net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch batch) {
         BatchTrial.merged(batch.size);
     }
     *///?}
