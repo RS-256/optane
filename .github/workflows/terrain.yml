@@ -5,14 +5,18 @@ on:
     inputs:
       feature:
         type: choice
-        options: [batching, occlusion]
+        options: [profile, batching, occlusion]
         default: batching
         description: Terrain optimization to compare
   push:
-    branches: [main, 'feature/sodium-terrain', 'feature/sodium-batching']
+    branches: [main, 'feature/sodium-terrain', 'feature/sodium-batching', 'feature/render-profiler']
     paths:
       - .github/workflows/terrain.yml
       - .github/scripts/terrain.mjs
+      - .github/scripts/profile.mjs
+      - src/main/java/net/rs256/optane/client/profile/**
+      - src/test/java/net/rs256/optane/client/profile/**
+      - src/test/java/net/rs256/optane/client/config/ProfileFixtures.java
       - src/test/java/net/rs256/optane/client/terrain/**
       - src/main/java/net/rs256/optane/client/terrain/**
 
@@ -50,15 +54,27 @@ jobs:
           set -euo pipefail
           mkdir -p build/terrain
           { git rev-parse HEAD; java -version; lscpu; } 2>&1 | tee build/terrain/host.txt
-          export JAVA_TOOL_OPTIONS="-Doptane.timeTerrain=true -Doptane.batchTrial=${{ inputs.feature != 'occlusion' }}"
+          feature="${{ inputs.feature || (github.ref_name == 'feature/render-profiler' && 'profile') || 'batching' }}"
+          if [[ "$feature" == profile ]]; then
+            export JAVA_TOOL_OPTIONS="-Doptane.profileTrial=true"
+          else
+            export JAVA_TOOL_OPTIONS="-Doptane.timeTerrain=true -Doptane.batchTrial=${{ inputs.feature != 'occlusion' }}"
+          fi
           for version in 1.21.11 26.4.1; do
             log="build/terrain/$version.log"
             timeout 13m xvfb-run -a -s '-screen 0 1280x720x24' \
               ./gradlew ":${version}:runClientTerrain" -Pterrain --no-parallel --console=plain --stacktrace \
               2>&1 | tee "$log"
-            grep -Fq 'Optane terrain survey passed' "$log"
-            grep 'OPTANE_TERRAIN,' "$log" > "build/terrain/$version.csv"
-            node .github/scripts/terrain.mjs "$version" "${{ inputs.feature || 'batching' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [[ "$feature" == profile ]]; then
+              grep -Fq 'Optane profiler passed' "$log"
+              cp "versions/$version/build/clientTerrain/debug/optane/"*-compare.csv "build/terrain/$version.csv"
+              cp "versions/$version/build/clientTerrain/debug/optane/"*-compare.txt "build/terrain/$version.txt"
+              node .github/scripts/profile.mjs "$version" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              grep -Fq 'Optane terrain survey passed' "$log"
+              grep 'OPTANE_TERRAIN,' "$log" > "build/terrain/$version.csv"
+              node .github/scripts/terrain.mjs "$version" "$feature" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
           done
       - name: Upload terrain results
         if: "!cancelled()"
@@ -67,5 +83,6 @@ jobs:
           name: terrain-results
           path: |
             build/terrain/
+            versions/*/build/clientTerrain/debug/optane/
             versions/*/build/clientTerrain/crash-reports/*.txt
           retention-days: 14

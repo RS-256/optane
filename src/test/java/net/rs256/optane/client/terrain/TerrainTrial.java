@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.rs256.optane.client.testmixin.CreateWorldInvoker;
 import net.rs256.optane.client.config.TerrainSettings;
+import net.rs256.optane.client.profile.ProfileTrial;
 import org.lwjgl.opengl.GL33C;
 
 public final class TerrainTrial {
@@ -59,6 +60,10 @@ public final class TerrainTrial {
         if (++ticks > 11000) throw new AssertionError("No terrain progress: " + screen(client) + " passes=" + passes);
         if (client.level == null || client.player == null || screen(client) != null) return;
         if (passes < 100 || passes == startPass) return;
+        if (ProfileTrial.ENABLED) {
+            ProfileTrial.tick(client, passes);
+            return;
+        }
         if (view >= 0 && passes - startPass < 20) {
             probing = passes - startPass >= 12 && passes - startPass < 16;
             verifying = passes - startPass >= 16;
