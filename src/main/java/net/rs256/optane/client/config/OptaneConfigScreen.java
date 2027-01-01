@@ -28,12 +28,20 @@ final class OptaneConfigScreen {
                 .controller(BooleanControllerBuilder::create)
                 .build();
 
+        Option<Boolean> occlusion = Option.<Boolean>createBuilder()
+                .name(Component.translatable("optane.config.terrain"))
+                .description(OptionDescription.of(Component.translatable("optane.config.terrain.description")))
+                .binding(false, config::terrainOcclusion, config::setTerrainOcclusion)
+                .controller(BooleanControllerBuilder::create)
+                .build();
+
         return YetAnotherConfigLib.createBuilder()
                 .title(Component.translatable("optane.config.title"))
                 .category(ConfigCategory.createBuilder()
                         .name(Component.translatable("optane.config.general"))
                         .option(enabled)
                         .option(shadowChunks)
+                        .option(occlusion)
                         .build())
                 .save(config::save)
                 .build()

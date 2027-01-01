@@ -46,6 +46,24 @@ class OptaneConfigTest {
     }
 
     @Test
+    void terrainIsOptInAndRespectsMasterSwitch() throws IOException {
+        Path path = directory.resolve("optane.json");
+        Files.writeString(path, "{\"enabled\":true,\"shadowChunks\":true}");
+        OptaneConfig config = OptaneConfig.load(path);
+        assertFalse(config.useTerrainOcclusion());
+        config.setTerrainOcclusion(true);
+        config.setEnabled(false);
+        config.save();
+        config = OptaneConfig.load(path);
+        assertFalse(config.useTerrainOcclusion());
+        config.setEnabled(true);
+        assertTrue(config.useTerrainOcclusion());
+        assertTrue(config.useShadowChunks());
+        Files.writeString(path, "{\"enabled\":true,\"terrainOcclusion\":1}");
+        assertFalse(OptaneConfig.load(path).isEnabled());
+    }
+
+    @Test
     void invalidConfigDisablesOptimizationsWithoutOverwritingInput() throws IOException {
         Path path = directory.resolve("optane.json");
         for (String source : new String[] { "{", "null", "{}", "{\"enabled\":\"true\"}",
