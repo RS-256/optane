@@ -12,6 +12,15 @@ public final class BatchTrial {
     public static final boolean ENABLED = Boolean.getBoolean("optane.batchTrial");
     public static long time;
     public static boolean collecting;
+    private static int all;
+
+    public static void countOriginal(int ranges) {
+        //? if >=26 {
+        all++;
+        //?} else {
+        /*all += ranges;
+        *///?}
+    }
     private static int frames, inputs, outputs, regions, pixels, verifiedViews;
     private static boolean due;
     private static int comparisonTarget;
@@ -124,7 +133,8 @@ public final class BatchTrial {
 
     public static void finish() {
         System.out.println("OPTANE_BATCH," + frames + "," + verifiedViews + "," + pixels + "," + inputs + "," + outputs);
-        if (frames != 8 || verifiedViews == 0 || regions == 0 || inputs <= outputs)
+        System.out.println("OPTANE_ALL," + all + "," + (all - inputs + outputs));
+        if (frames != 8 || verifiedViews != frames || regions == 0 || inputs <= outputs || all < inputs)
             throw new AssertionError("No verified draw consolidation");
     }
 }

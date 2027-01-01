@@ -25,6 +25,8 @@ abstract class TerrainProbe {
     @Inject(method = "render", at = @At(value = "INVOKE", target = DRAW))
     private void optane$begin(CallbackInfo ci, @Local RenderRegion region, @Local(argsOnly = true) TerrainRenderPass pass) {
         BatchTrial.bindTarget();
+        if (BatchTrial.collecting && pass == DefaultTerrainRenderPasses.SOLID)
+            BatchTrial.countOriginal(region.getCachedBatch(pass).size);
         if (TerrainTrial.probing && pass == DefaultTerrainRenderPasses.SOLID) {
             TerrainTrial.before(region, region.getResources().getGeometryBuffer(), region.getCachedBatch(pass).size);
         }

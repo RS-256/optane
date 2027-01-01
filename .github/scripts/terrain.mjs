@@ -21,9 +21,13 @@ if (process.argv[3] === 'batching') {
   const rows = read('OPTANE_BATCH', 'views,verifiedViews,pixels,inputs,outputs');
   assert.equal(rows.length, 1);
   const [views, verified, pixels, inputs, outputs] = rows[0].map(Number);
-  assert.ok(views === 8 && verified > 0 && pixels > 0 && inputs > outputs && outputs > 0);
+  assert.ok(views === 8 && verified === views && pixels > 0 && inputs > outputs && outputs > 0);
+  const totals = read('OPTANE_ALL', 'before,after');
+  assert.equal(totals.length, 1);
+  const [before, after] = totals[0].map(Number);
+  assert.ok(before >= inputs && before - after === inputs - outputs);
   const unit = version === '1.21.11' ? 'indexed ranges' : 'multi-draw calls';
-  result = 'Batching: ' + inputs + ' → ' + outputs + ' ' + unit + ' on the optimized path. ' +
+  result = 'Batching: ' + before + ' → ' + after + ' ' + unit + ' across all opaque geometry. ' +
     views + ' matching color/depth comparisons, ' + verified + ' with batched geometry and nonempty depth.';
 } else {
   const validation = read('OPTANE_VALIDATE', 'probed,rejected');
