@@ -12,6 +12,7 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 - [初期化・設定テスト結果](results/2026-12-31-initialization.md)
 - [GitHub Actionsでの初回起動結果](results/2026-12-31-actions.md)
 - [足元の影のON/OFF測定結果](results/2027-01-01-shadows.md)
+- [Sodiumの描画命令と地形の遮蔽判定の測定結果](results/2027-01-01-terrain.md)
 
 ## 決定事項
 
@@ -33,8 +34,9 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 | 26.4.1 | `build.unobfuscated.gradle.kts`、jar | 25 | 0.169.5+26.4.1 | 22.0.0 | 3.9.12+26.4-fabric |
 
 - `settings.gradle.kts` が対象版とVCSの基準版を指定する。基準版は26.4.1。`stonecutter.properties.toml` にMod情報・依存版、`gradle/common.gradle.kts` に共通のビルド・検査・成果物収集をまとめた。
-- `src/main/java/net/rs256/optane/client/` に全実装を置く。配布用Mixinは `EntityRenderer.extractShadow` 内のチャンク取得だけを対象とする。`@Share` で1体の1回の抽出に限って直前のチャンクを保持する。通常の `ClientLevel` と同じレベルの `LevelChunk` に限定し、未ロード時の代替チャンクや独自サブクラスを再利用しない。テスト用の呼び出し口・計数処理は `src/test` に分ける。
-- `fabric.mod.json` はクライアント専用。Mod MenuとYACLは `suggests` に置き、開発時は両方とも導入する。全体スイッチは既定で有効。`shadowChunks` は既定で無効。旧設定でも同じ扱い。Mod Menuからの設定とファイル設定は共通で、将来の描画機能は `OptaneClient.isEnabled()` を尊重する。
+- `src/main/java/net/rs256/optane/client/` に全実装を置く。足元の影のMixinは `EntityRenderer.extractShadow` 内のチャンク取得だけを対象とする。`@Share` で1体の1回の抽出に限って直前のチャンクを保持する。通常の `ClientLevel` と同じレベルの `LevelChunk` に限定し、未ロード時の代替チャンクや独自サブクラスを再利用しない。テスト用の呼び出し口・計数処理は `src/test` に分ける。
+- `terrain/` のMixinは対象版のSodiumがあるときだけ導入する。現在のフレームの不透明地形のみを対象とし、判定のGLリソースはレンダラーの破棄時に解放する。[地形の測定結果](results/2027-01-01-terrain.md)を参照。
+- `fabric.mod.json` はクライアント専用。Mod MenuとYACLは `suggests` に置き、開発時は両方とも導入する。全体スイッチは既定で有効。`shadowChunks` と `terrainOcclusion` は既定で無効。旧設定でも同じ扱い。Mod Menuからの設定とファイル設定は共通で、将来の描画機能は `OptaneClient.isEnabled()` を尊重する。
 - 2026-12-31に当初の最小構成試験を変更。通常は両ライブラリを維持し、設定を変更したときだけYACL抜きも試す。Mod Menu抜き・専用サーバー試験は不要。実クライアントの並行起動は禁止。開発用の作業領域とテスト用の作業領域も分ける。
 
 ## 次の作業と完了条件
@@ -63,3 +65,4 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 | 2027-01-01 | mainの[Build](https://github.com/RS-256/optane/actions/runs/53004712336)・[Client test](https://github.com/RS-256/optane/actions/runs/53004712371)が成功。両版でYACLありの設定保存とYACLなしの起動を確認。[別CPUでの追試](results/2027-01-01-shadows.md#mainでの追試)でも混合と牛で短縮し、4チャンクの角では両版で小幅に悪化 | 試験機能は既定OFFを維持。再利用できない入力の割合と追加負担を調べる |
 | 2027-01-01 | 影の短縮量をフレーム単位に換算し、[次の候補](frame-time.md)を再選定。呼び出し回数は原因調査の補助指標とする | 遠景の地形と拠点の描画を測り、見込める短縮時間で試作対象を決める |
 | 2027-01-01 | [描画命令の統合](terrain-submission.md)を遮蔽判定と並ぶ調査候補に追加。既存の一括描画を確認し、GPUの機能を使う案も検討対象に広げた | 既存Mod適用後の命令準備・送信と不透明地形のGPU時間を切り分ける |
+| 2027-01-01 | [Sodiumの地形描画を調査し、遮蔽判定を3方式で比較](results/2027-01-01-terrain.md)。領域ごとの定数を維持して連結できる隣接命令は両版とも0組。第三試作の時間短縮率はOFF同士のばらつきより小さく、既定OFF | 位置・視点を固定して実機でCPUとGPUの時間を分離。26.4.1で領域別の定数をまとめて渡す費用も調べる |
