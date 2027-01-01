@@ -1,0 +1,64 @@
+package net.rs256.optane.client.terrain.mixin;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
+import net.caffeinemc.mods.sodium.client.render.chunk.DefaultChunkRenderer;
+import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
+import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
+import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
+import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
+import net.rs256.optane.client.terrain.OcclusionPass;
+import net.rs256.optane.client.terrain.TerrainSupport;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(value = DefaultChunkRenderer.class, remap = false)
+abstract class TerrainMixin {
+    //? if >=26 {
+    private static final String DRAW = "Lnet/caffeinemc/mods/sodium/client/gpu/device/batch/MultiDrawBatch;draw(Lnet/caffeinemc/mods/sodium/client/gpu/device/context/DrawContext;)V";
+    //?} else {
+    /*private static final String DRAW = "Lnet/caffeinemc/mods/sodium/client/render/chunk/DefaultChunkRenderer;executeDrawBatch(Lnet/caffeinemc/mods/sodium/client/gl/device/CommandList;Lnet/caffeinemc/mods/sodium/client/gl/tessellation/GlTessellation;Lnet/caffeinemc/mods/sodium/client/gl/device/MultiDrawBatch;)V";
+    *///?}
+
+    @Unique private OcclusionPass optane$occlusion;
+
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = DRAW), require = 0)
+    private void optane$draw(
+            //? if >=26 {
+            net.caffeinemc.mods.sodium.client.gpu.device.batch.MultiDrawBatch batch,
+            net.caffeinemc.mods.sodium.client.gpu.device.context.DrawContext context,
+            //?} else {
+            /*net.caffeinemc.mods.sodium.client.gl.device.CommandList commands,
+            net.caffeinemc.mods.sodium.client.gl.tessellation.GlTessellation tessellation,
+            net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch batch,
+            *///?}
+            Operation<Void> original, @Local RenderRegion region,
+            @Local(argsOnly = true) ChunkRenderMatrices matrices,
+            @Local(argsOnly = true) CameraTransform camera,
+            @Local(argsOnly = true) TerrainRenderPass pass) {
+        boolean conditional = false;
+        if (pass == DefaultTerrainRenderPasses.SOLID && TerrainSupport.enabled()) {
+            if (optane$occlusion == null) optane$occlusion = new OcclusionPass();
+            conditional = optane$occlusion.begin(matrices, camera, region);
+        }
+        try {
+            //? if >=26 {
+            original.call(batch, context);
+            //?} else {
+            /*original.call(commands, tessellation, batch);
+            *///?}
+        } finally {
+            if (conditional) optane$occlusion.endConditional();
+        }
+    }
+
+    @Inject(method = "delete", at = @At("HEAD"))
+    private void optane$release(CallbackInfo ci) {
+        if (optane$occlusion != null) optane$occlusion.close();
+    }
+}
