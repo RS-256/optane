@@ -28,10 +28,24 @@ abstract class TerrainMixin {
 
     @Unique private OcclusionPass optane$occlusion;
     @Unique private boolean optane$active;
+    //? if <26 {
+    /*@Unique private net.rs256.optane.client.terrain.IndexedBatch optane$batch;
+    *///?}
 
     @Inject(method = "render", at = @At("HEAD"))
     private void optane$start(CallbackInfo ci, @Local(argsOnly = true) TerrainRenderPass pass) {
         optane$active = pass == DefaultTerrainRenderPasses.SOLID && TerrainSupport.enabled();
+        //? if <26 {
+        /*if (pass == DefaultTerrainRenderPasses.SOLID) {
+            if (TerrainSupport.batching()) {
+                if (optane$batch == null) optane$batch = new net.rs256.optane.client.terrain.IndexedBatch();
+                optane$batch.start();
+            } else if (optane$batch != null) {
+                optane$batch.close();
+                optane$batch = null;
+            }
+        }
+        *///?}
         if (optane$active) {
             if (optane$occlusion == null) optane$occlusion = new OcclusionPass();
             optane$occlusion.reset();
@@ -51,7 +65,12 @@ abstract class TerrainMixin {
             Operation<Void> original, @Local RenderRegion region,
             @Local(argsOnly = true) ChunkRenderMatrices matrices,
             @Local(argsOnly = true) CameraTransform camera,
-            @Local(argsOnly = true) ChunkRenderListIterable lists) {
+            @Local(argsOnly = true) ChunkRenderListIterable lists,
+            @Local(argsOnly = true) TerrainRenderPass pass) {
+        //? if <26 {
+        /*if (optane$batch != null && pass == DefaultTerrainRenderPasses.SOLID
+                && optane$batch.draw(commands, tessellation, batch)) return;
+        *///?}
         boolean conditional = optane$active && optane$occlusion.begin(matrices, camera, region, lists);
         try {
             //? if >=26 {
@@ -67,5 +86,8 @@ abstract class TerrainMixin {
     @Inject(method = "delete", at = @At("HEAD"))
     private void optane$release(CallbackInfo ci) {
         if (optane$occlusion != null) optane$occlusion.close();
+        //? if <26 {
+        /*if (optane$batch != null) optane$batch.close();
+        *///?}
     }
 }
