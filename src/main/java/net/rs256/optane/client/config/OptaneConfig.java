@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import net.rs256.optane.client.profile.FrameMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,7 +63,13 @@ public final class OptaneConfig {
     }
 
     public boolean useShadowChunks() {
-        return enabled && shadowChunks;
+        return enabled && selected(FrameMetrics.SHADOW, shadowChunks);
+    }
+
+    // Only effective flags change during a comparison. Never persist trial values.
+    private static boolean selected(int feature, boolean configured) {
+        var row = FrameMetrics.current;
+        return row == null || row.mode == FrameMetrics.LIVE ? configured : row.mode == feature;
     }
 
     public boolean terrainBatching() {
@@ -70,7 +77,7 @@ public final class OptaneConfig {
     }
 
     public boolean useTerrainBatching() {
-        return enabled && terrainBatching && !terrainOcclusion;
+        return enabled && selected(FrameMetrics.BATCHING, terrainBatching && !terrainOcclusion);
     }
 
     void setTerrainBatching(boolean value) {
@@ -82,7 +89,7 @@ public final class OptaneConfig {
     }
 
     public boolean useTerrainOcclusion() {
-        return enabled && terrainOcclusion;
+        return enabled && selected(FrameMetrics.OCCLUSION, terrainOcclusion);
     }
 
     void setTerrainOcclusion(boolean value) {

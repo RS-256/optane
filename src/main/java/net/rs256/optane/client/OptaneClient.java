@@ -10,6 +10,7 @@ public final class OptaneClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         config = OptaneConfig.load(FabricLoader.getInstance().getConfigDir().resolve("optane.json"));
+        net.rs256.optane.client.profile.DebugProfiler.register();
     }
 
     public static OptaneConfig config() {
