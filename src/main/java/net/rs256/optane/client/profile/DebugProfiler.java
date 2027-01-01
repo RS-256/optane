@@ -60,7 +60,8 @@ public final class DebugProfiler {
     }
 
     private static KeyMapping register(String action, KeyMapping.Category category) {
-        KeyMapping key = new KeyMapping("key.optane." + action, -1, category);
+        KeyMapping key = new KeyMapping("key.optane." + action,
+                com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category);
         //? if >=26 {
         return net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(key);
         //?} else {
@@ -104,7 +105,8 @@ public final class DebugProfiler {
         long now = System.nanoTime();
         if (FrameMetrics.current != null) FrameMetrics.current.frameNs = now - start;
         FrameMetrics.current = null;
-        if (mc.level != level || mc.player == null || (compare && !OptaneClient.isEnabled())) stopping = true;
+        if (mc.level != level || mc.player == null || (compare && (!OptaneClient.isEnabled() || screenOpen(mc))))
+            stopping = true;
         if (stopping || rows.size() >= (compare ? FrameMetrics.LENGTH : LIMIT)) {
             clock.advance(null);
             if (clock.drained() || ++drain >= 20) finish(mc);
@@ -124,6 +126,14 @@ public final class DebugProfiler {
 
     public static void stamp(int index) {
         if (FrameMetrics.current != null) session.clock.stamp(index);
+    }
+
+    private static boolean screenOpen(Minecraft mc) {
+        //? if >=26 {
+        return mc.gui.screen() != null;
+        //?} else {
+        /*return mc.screen != null;
+        *///?}
     }
 
     private void finish(Minecraft mc) {
