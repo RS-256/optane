@@ -22,7 +22,7 @@ public final class TerrainSupport {
         return config != null && config.useTerrainBatching() && standardPass();
     }
 
-    private static boolean standardPass() {
+    public static boolean standardPass() {
         //? if >=26 {
         if (net.caffeinemc.mods.sodium.client.gpu.device.backend.DrawBackend.BACKEND
                 != net.caffeinemc.mods.sodium.client.gpu.device.backend.DrawBackend.OPENGL) return false;

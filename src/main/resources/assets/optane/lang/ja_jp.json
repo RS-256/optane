@@ -1,4 +1,13 @@
 {
+  "key.category.optane.profile": "Optane デバッグ",
+  "key.optane.record": "描画プロファイルの記録開始・停止",
+  "key.optane.compare": "3機能の自動比較・中止",
+  "optane.profile.disabled": "Optane の全体設定を有効にしてから比較してください。",
+  "optane.profile.record": "Optane 記録中。もう一度押すか、3,600フレームで保存します。",
+  "optane.profile.compare": "Optane 比較中。視点を固定してください。1,408フレームで自動保存します。",
+  "optane.profile.empty": "Optane 計測を中止しました。",
+  "optane.profile.saved": "Optane %sフレームを %s（.txt と .csv）に保存しました。",
+  "optane.profile.failed": "Optane 記録の保存に失敗しました。ログを確認してください。",
   "optane.config.batching": "地形の描画命令を統合（試験的）",
   "optane.config.batching.description": "対応するSodiumのOpenGLで不透明地形の描画をまとめます。地形の遮蔽判定を有効にすると統合は停止します。",
   "optane.config.terrain": "地形の遮蔽判定（試験的）",

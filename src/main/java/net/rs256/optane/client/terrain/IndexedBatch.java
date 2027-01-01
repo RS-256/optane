@@ -2,6 +2,7 @@ package net.rs256.optane.client.terrain;
 
 //? if <26 {
 /*import net.caffeinemc.mods.sodium.client.gl.device.CommandList;
+import net.rs256.optane.client.profile.FrameMetrics;
 import net.caffeinemc.mods.sodium.client.gl.device.MultiDrawBatch;
 import net.caffeinemc.mods.sodium.client.gl.tessellation.GlTessellation;
 import org.lwjgl.system.MemoryUtil;
@@ -67,6 +68,7 @@ public final class IndexedBatch implements AutoCloseable {
             cache.put(batch, entry);
         }
         entry.lastUse = frame;
+        long t = FrameMetrics.begin();
         try (var draw = commands.beginTessellating(mesh)) {
             int saved = glGetInteger(GL_ELEMENT_ARRAY_BUFFER_BINDING);
             try {
@@ -75,6 +77,11 @@ public final class IndexedBatch implements AutoCloseable {
             } finally {
                 glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, saved);
             }
+        }
+        var row = FrameMetrics.current;
+        if (row != null) {
+            row.submitted(t, 1);
+            row.merged += batch.size - 1;
         }
         return true;
     }
@@ -115,6 +122,7 @@ public final class IndexedBatch implements AutoCloseable {
             if (compact) RegionIndices.append(shorts, base - min, count);
             else RegionIndices.append(ints, base, count);
         }
+        long t = FrameMetrics.begin();
         int buffer = glGenBuffers();
         int saved = glGetInteger(GL_COPY_WRITE_BUFFER);
         try {
@@ -126,6 +134,7 @@ public final class IndexedBatch implements AutoCloseable {
             }
         } finally {
             glBindBuffer(GL_COPY_WRITE_BUFFER, saved);
+            if (FrameMetrics.current != null) FrameMetrics.current.uploaded(t, bytes);
         }
         used += bytes;
         return new Entry(buffer, total, ranges, compact ? min : -1, bytes);

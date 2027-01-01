@@ -1,4 +1,13 @@
 {
+  "key.category.optane.profile": "Optane Debug",
+  "key.optane.record": "Start or stop render profile",
+  "key.optane.compare": "Compare three optimizations or cancel",
+  "optane.profile.disabled": "Enable Optane before comparing optimizations.",
+  "optane.profile.record": "Optane recording. Press again to save, or wait 3,600 frames.",
+  "optane.profile.compare": "Optane comparing. Hold the camera still for 1,408 frames.",
+  "optane.profile.empty": "Optane recording cancelled.",
+  "optane.profile.saved": "Optane saved %s frames to %s (.txt and .csv).",
+  "optane.profile.failed": "Optane could not save recording. Check the log."
   "optane.config.batching": "Batch terrain draws (experimental)",
   "optane.config.batching.description": "Combine opaque terrain draws on supported Sodium OpenGL versions. Enabling terrain occlusion suspends batching.",
   "optane.config.terrain": "Terrain occlusion (experimental)",

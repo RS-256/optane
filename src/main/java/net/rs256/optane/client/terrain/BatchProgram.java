@@ -1,6 +1,7 @@
 package net.rs256.optane.client.terrain;
 
 import org.lwjgl.opengl.GL;
+import net.rs256.optane.client.profile.FrameMetrics;
 import org.slf4j.LoggerFactory;
 
 import static org.lwjgl.opengl.GL33C.*;
@@ -88,13 +89,20 @@ final class BatchProgram implements AutoCloseable {
     }
 
     void draw(int n, long offsets, long counts, long bases, long constants, long regionIds) {
+        var row = FrameMetrics.current;
+        long t = FrameMetrics.begin();
         try {
             glUseProgram(program);
             nglUniform4iv(data, n, constants);
             nglUniform1iv(ids, n, regionIds);
+            if (row != null) {
+                row.uploaded(t, n * 20);
+                t = System.nanoTime();
+            }
             nglMultiDrawElementsBaseVertex(GL_TRIANGLES, counts, GL_UNSIGNED_INT, offsets, n, bases);
         } finally {
             glUseProgram(source);
+            if (row != null) row.submitted(t, n);
         }
     }
 

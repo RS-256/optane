@@ -12,6 +12,7 @@ import net.minecraft.core.SectionPos;
 import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
 import org.joml.Matrix4f;
 import org.lwjgl.system.MemoryStack;
+import net.rs256.optane.client.profile.FrameMetrics;
 import org.slf4j.LoggerFactory;
 
 import java.util.Arrays;
@@ -79,7 +80,14 @@ public final class OcclusionPass implements AutoCloseable {
         if (++submitted == 5) prepare(matrices, camera, lists, region);
         int id = predicates.getInt(region);
         if (id == 0) return false;
+        long t = FrameMetrics.begin();
         startConditional(id);
+        if (FrameMetrics.current != null) {
+            long ns = System.nanoTime() - t;
+            FrameMetrics.current.submitNs += ns;
+            FrameMetrics.current.probeNs += ns;
+            FrameMetrics.current.conditional++;
+        }
         return true;
     }
 
@@ -118,6 +126,7 @@ public final class OcclusionPass implements AutoCloseable {
             int priorProgram = glGetInteger(GL_CURRENT_PROGRAM);
             int priorVao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
             boolean cull = glIsEnabled(GL_CULL_FACE);
+            long t = FrameMetrics.begin();
             try {
                 glUseProgram(program);
                 glBindVertexArray(vao);
@@ -139,6 +148,12 @@ public final class OcclusionPass implements AutoCloseable {
                 glColorMaski(0, true, true, true, true);
                 glBindVertexArray(priorVao);
                 glUseProgram(priorProgram);
+                if (FrameMetrics.current != null) {
+                    long ns = System.nanoTime() - t;
+                    FrameMetrics.current.submitNs += ns;
+                    FrameMetrics.current.probeNs += ns;
+                    FrameMetrics.current.probes += predicates.size();
+                }
             }
         }
     }
