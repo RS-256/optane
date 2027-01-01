@@ -9,6 +9,8 @@ public final class TerrainSettings {
         OptaneConfig config = OptaneClient.config();
         config.setEnabled(true);
         config.setShadowChunks(false);
-        config.setTerrainOcclusion(enabled);
+        boolean batch = net.rs256.optane.client.terrain.BatchTrial.ENABLED;
+        config.setTerrainOcclusion(enabled && !batch);
+        config.setTerrainBatching(enabled && batch);
     }
 }

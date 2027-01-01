@@ -79,7 +79,9 @@ public final class TerrainTrial {
             System.out.printf("OPTANE_TERRAIN,%d,%d,%d,%d,%d,%d,%d%n", view, calls, draws, shared, compatible, empty, emptyDraws);
         }
         if (++view == 8) {
-            if (Boolean.getBoolean("optane.timeTerrain")) {
+            if (BatchTrial.ENABLED) {
+                BatchTrial.finish();
+            } else if (Boolean.getBoolean("optane.timeTerrain")) {
                 System.out.println("OPTANE_VALIDATE," + tested + "," + rejected);
                 if (tested == 0) throw new AssertionError("No occlusion checks");
             }
@@ -88,6 +90,7 @@ public final class TerrainTrial {
             return;
         }
         client.player.setYRot(view * 45);
+        BatchTrial.nextView();
         client.player.setXRot(8);
         startPass = passes;
         calls = draws = shared = compatible = empty = emptyDraws = 0;
@@ -140,6 +143,7 @@ public final class TerrainTrial {
     }
 
     public static void solidPass() {
+        if (BatchTrial.time != 0) return;
         FrameTrial.endFrame();
         passes++;
         lastRegion = lastBuffer = null;

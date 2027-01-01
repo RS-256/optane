@@ -3,6 +3,6 @@
   "package": "net.rs256.optane.client.terrain.mixin",
   "plugin": "net.rs256.optane.client.terrain.TerrainPlugin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["TerrainMixin"],
+  "client": ["BatchAccess", "TerrainMixin"],
   "injectors": { "defaultRequire": 1 }
 }

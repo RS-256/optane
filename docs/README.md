@@ -7,6 +7,7 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 - [互換性の判定と移行状況](compatibility.md) と [提供された1.21.11の一覧](mods-1.21.11.csv)
 - [次の候補と優先順位、フレーム全体の計測手順](frame-time.md)
 - [AntimatterとSodiumの描画命令、CPUとGPUの切り分け](terrain-submission.md)
+- [Sodiumの描画命令の統合](terrain-batching.md)
 - [影のベンチマークと採用基準](performance.md)
 - [開発環境・実クライアント試験・Codex Cloud](testing.md)
 - [初期化・設定テスト結果](results/2026-12-31-initialization.md)
@@ -36,7 +37,7 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 - `settings.gradle.kts` が対象版とVCSの基準版を指定する。基準版は26.4.1。`stonecutter.properties.toml` にMod情報・依存版、`gradle/common.gradle.kts` に共通のビルド・検査・成果物収集をまとめた。
 - `src/main/java/net/rs256/optane/client/` に全実装を置く。足元の影のMixinは `EntityRenderer.extractShadow` 内のチャンク取得だけを対象とする。`@Share` で1体の1回の抽出に限って直前のチャンクを保持する。通常の `ClientLevel` と同じレベルの `LevelChunk` に限定し、未ロード時の代替チャンクや独自サブクラスを再利用しない。テスト用の呼び出し口・計数処理は `src/test` に分ける。
 - `terrain/` のMixinは対象版のSodiumがあるときだけ導入する。現在のフレームの不透明地形のみを対象とし、判定のGLリソースはレンダラーの破棄時に解放する。[地形の測定結果](results/2027-01-01-terrain.md)を参照。
-- `fabric.mod.json` はクライアント専用。Mod MenuとYACLは `suggests` に置き、開発時は両方とも導入する。全体スイッチは既定で有効。`shadowChunks` と `terrainOcclusion` は既定で無効。旧設定でも同じ扱い。Mod Menuからの設定とファイル設定は共通で、将来の描画機能は `OptaneClient.isEnabled()` を尊重する。
+- `fabric.mod.json` はクライアント専用。Mod MenuとYACLは `suggests` に置き、開発時は両方とも導入する。全体スイッチは既定で有効。`shadowChunks`、`terrainOcclusion`、`terrainBatching` は既定で無効。旧設定でも同じ扱い。Mod Menuからの設定とファイル設定は共通で、将来の描画機能は `OptaneClient.isEnabled()` を尊重する。
 - 2026-12-31に当初の最小構成試験を変更。通常は両ライブラリを維持し、設定を変更したときだけYACL抜きも試す。Mod Menu抜き・専用サーバー試験は不要。実クライアントの並行起動は禁止。開発用の作業領域とテスト用の作業領域も分ける。
 
 ## 次の作業と完了条件
@@ -67,3 +68,4 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 | 2027-01-01 | [描画命令の統合](terrain-submission.md)を遮蔽判定と並ぶ調査候補に追加。既存の一括描画を確認し、GPUの機能を使う案も検討対象に広げた | 既存Mod適用後の命令準備・送信と不透明地形のGPU時間を切り分ける |
 | 2027-01-01 | [Sodiumの地形描画を調査し、遮蔽判定を3方式で比較](results/2027-01-01-terrain.md)。領域ごとの定数を維持して連結できる隣接命令は両版とも0組。第三試作の時間短縮率はOFF同士のばらつきより小さく、既定OFF | 位置・視点を固定して実機でCPUとGPUの時間を分離。26.4.1で領域別の定数をまとめて渡す費用も調べる |
 | 2027-01-01 | [mainでの追試](results/2027-01-01-terrain.md#mainでの追試)で1.21.11の平均FPS上昇は再現、26.4.1は低下。p95は両版で悪化。両版の起動と設定試験は成功 | 地形の判定は既定OFF。実機のフレーム時間の裏付けが得られるまで通常プレイには推奨しない |
+| 2027-01-01 | [Sodiumの不透明地形の描画命令を両版で統合](results/2027-01-01-batching.md)。8方向で色・深度が一致。描画範囲やAPI呼び出しは減少したが、フレーム時間の安定した短縮は未確認 | 既定OFFを維持。実機でインデックス更新と送信、頂点処理の費用を切り分ける |

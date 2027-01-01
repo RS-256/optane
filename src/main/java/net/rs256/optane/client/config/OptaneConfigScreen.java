@@ -35,6 +35,13 @@ final class OptaneConfigScreen {
                 .controller(BooleanControllerBuilder::create)
                 .build();
 
+        Option<Boolean> batching = Option.<Boolean>createBuilder()
+                .name(Component.translatable("optane.config.batching"))
+                .description(OptionDescription.of(Component.translatable("optane.config.batching.description")))
+                .binding(false, config::terrainBatching, config::setTerrainBatching)
+                .controller(BooleanControllerBuilder::create)
+                .build();
+
         return YetAnotherConfigLib.createBuilder()
                 .title(Component.translatable("optane.config.title"))
                 .category(ConfigCategory.createBuilder()
@@ -42,6 +49,7 @@ final class OptaneConfigScreen {
                         .option(enabled)
                         .option(shadowChunks)
                         .option(occlusion)
+                        .option(batching)
                         .build())
                 .save(config::save)
                 .build()

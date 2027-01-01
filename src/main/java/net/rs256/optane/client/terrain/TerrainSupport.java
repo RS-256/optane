@@ -14,7 +14,15 @@ public final class TerrainSupport {
 
     public static boolean enabled() {
         var config = OptaneClient.config();
-        if (config == null || !config.useTerrainOcclusion()) return false;
+        return config != null && config.useTerrainOcclusion() && standardPass();
+    }
+
+    public static boolean batching() {
+        var config = OptaneClient.config();
+        return config != null && config.useTerrainBatching() && standardPass();
+    }
+
+    private static boolean standardPass() {
         //? if >=26 {
         if (net.caffeinemc.mods.sodium.client.gpu.device.backend.DrawBackend.BACKEND
                 != net.caffeinemc.mods.sodium.client.gpu.device.backend.DrawBackend.OPENGL) return false;
