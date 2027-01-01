@@ -14,6 +14,18 @@ public final class BatchTrial {
     public static boolean collecting;
     private static int frames, inputs, outputs, regions, pixels, verifiedViews;
     private static boolean due;
+    private static int comparisonTarget;
+
+    // Sodium 0.8 binds its own target in begin() and unbinds it in end().
+    // Select the comparison buffer after setup and check it at the actual draw.
+    public static void bindTarget() {
+        if (time != 0) glBindFramebuffer(GL_FRAMEBUFFER, comparisonTarget);
+    }
+
+    public static void checkTarget() {
+        if (time != 0 && glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING) != comparisonTarget)
+            throw new AssertionError("Draw escaped comparison target");
+    }
 
     public static void nextView() { due = true; }
 
@@ -88,10 +100,18 @@ public final class BatchTrial {
     }
 
     private static int renderTo(Runnable render, int target, ByteBuffer out, int w, int h, int clear) {
+        comparisonTarget = target;
+        bindTarget();
+        boolean depth = glGetBoolean(GL_DEPTH_WRITEMASK);
+        boolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+        if (scissor) glDisable(GL_SCISSOR_TEST);
+        glDepthMask(true);
         glClearBufferfv(GL_COLOR, 0, new float[4]);
         glClearBufferfv(GL_DEPTH, 0, new float[] {clear});
+        glDepthMask(depth);
+        if (scissor) glEnable(GL_SCISSOR_TEST);
         render.run();
-        if (glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING) != target) throw new AssertionError("Target changed");
+        bindTarget();
         glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, out);
         int split = w*h*4;
         nglReadPixels(0, 0, w, h, GL_DEPTH_COMPONENT, GL_FLOAT, MemoryUtil.memAddress(out) + split);

@@ -1,6 +1,7 @@
 package net.rs256.optane.client.terrain.mixin;
 
 import net.rs256.optane.client.terrain.TerrainTrial;
+import net.rs256.optane.client.terrain.BatchTrial;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
@@ -23,6 +24,7 @@ abstract class TerrainProbe {
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = DRAW))
     private void optane$begin(CallbackInfo ci, @Local RenderRegion region, @Local(argsOnly = true) TerrainRenderPass pass) {
+        BatchTrial.bindTarget();
         if (TerrainTrial.probing && pass == DefaultTerrainRenderPasses.SOLID) {
             TerrainTrial.before(region, region.getResources().getGeometryBuffer(), region.getCachedBatch(pass).size);
         }
@@ -30,6 +32,7 @@ abstract class TerrainProbe {
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = DRAW, shift = At.Shift.AFTER))
     private void optane$end(CallbackInfo ci) {
+        BatchTrial.checkTarget();
         TerrainTrial.after();
     }
 
