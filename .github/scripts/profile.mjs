@@ -3,6 +3,16 @@ import {readFileSync, writeFileSync} from 'node:fs';
 
 const version = process.argv[2];
 const base = 'build/terrain/' + version;
+const [liveHeader, ...liveRows] = readFileSync(base + '-live.csv', 'utf8').trim().split(/\r?\n/);
+assert.ok(liveRows.length >= 120);
+const fields = liveHeader.split(',');
+const live = liveRows.map(line => Object.fromEntries(line.split(',').map((v,i) => [fields[i], Number(v)])));
+assert.ok(live.every(f => f.mode === -1 && !f.warmup && f.frame_ns > 0));
+for (const k of ['fill_ns','fill_calls','all_prepare_ns','solid_cpu_ns','submit_ns','solid_gpu_ns']) {
+  const values = live.map(f => f[k]).filter(x => x >= 0);
+  console.log('PROFILE_LIVE,' + k + ',' + values.length + ',' + values.filter(x=>x>0).length + ',' +
+    values.reduce((a,b)=>a+b,0)/values.length + ',' + Math.max(...values));
+}
 const [header, ...data] = readFileSync(base + '.csv', 'utf8').trim().split(/\r?\n/);
 const keys = header.split(',');
 const frames = data.map((line, i) => {
@@ -62,7 +72,7 @@ for (const k of ['world_gpu_ns', 'solid_gpu_ns', 'submit_ns', 'solid_cpu_ns']) {
   console.log('PROFILE_COVERAGE,' + k + ',' + count);
   assert.ok(count >= 0.95 * steady.length, k + ': too many missing samples');
 }
-for (const k of ['fills', 'probes', 'conditional', 'merged','shadow_calls','shadow_pieces']) {
+for (const k of ['fill_calls', 'probes', 'conditional', 'merged','shadow_calls','shadow_pieces']) {
   console.log('PROFILE_EVENTS,' + k + ',' + sum(steady.map(f => f[k])) + ',' + sum(frames.map(f => f[k])));
 }
 assert.ok(steady.every(f => f.terrain_supported && f.passes === 1));

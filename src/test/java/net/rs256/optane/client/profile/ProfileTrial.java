@@ -9,7 +9,7 @@ import java.nio.file.Files;
 public final class ProfileTrial {
     public static final boolean ENABLED = Boolean.getBoolean("optane.profileTrial");
     private static int first = -1, direction = -1;
-    private static boolean started;
+    private static boolean started, stopped;
 
     private ProfileTrial() {}
 
@@ -37,16 +37,21 @@ public final class ProfileTrial {
         if (first < 0) {
             first = passes;
             client.options.entityShadows().set(true);
+            DebugProfiler.toggle(client, false);
         }
         int view = (passes - first) / 16;
         if (view < 8) {
             if (view != direction) turn(client, view);
             return;
         }
-        if (view == 8) {
-            if (direction != 0) turn(client, 0);
-            return;
+        if (direction != 0) turn(client, 0);
+        if (!stopped) {
+            DebugProfiler.toggle(client, false);
+            stopped = true;
         }
+        if (view == 8 || DebugProfiler.active()) return;
+        if (DebugProfiler.lastCsv() == null || !DebugProfiler.lastCsv().toString().endsWith("-record.csv"))
+            throw new AssertionError("Missing live profile");
         ProfileFixtures.measure(client);
         started = true;
         DebugProfiler.toggle(client, true);

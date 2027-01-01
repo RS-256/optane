@@ -69,6 +69,7 @@ jobs:
               grep -Fq 'Optane profiler passed' "$log"
               cp "versions/$version/build/clientTerrain/debug/optane/"*-compare.csv "build/terrain/$version.csv"
               cp "versions/$version/build/clientTerrain/debug/optane/"*-compare.txt "build/terrain/$version.txt"
+              cp "versions/$version/build/clientTerrain/debug/optane/"*-record.csv "build/terrain/$version-live.csv"
               node .github/scripts/profile.mjs "$version" | tee -a "$GITHUB_STEP_SUMMARY"
             else
               grep -Fq 'Optane terrain survey passed' "$log"
