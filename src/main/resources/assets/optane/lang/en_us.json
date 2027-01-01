@@ -1,4 +1,6 @@
 {
+  "optane.config.batching": "Batch terrain draws (experimental)",
+  "optane.config.batching.description": "Combine opaque terrain draws on supported Sodium OpenGL versions. Enabling terrain occlusion suspends batching.",
   "optane.config.terrain": "Terrain occlusion (experimental)",
   "optane.config.terrain.description": "Test distant opaque terrain against the current depth buffer. Requires a supported Sodium version and OpenGL. Can slow down open views.",
   "optane.config.title": "Optane",

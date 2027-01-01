@@ -64,6 +64,27 @@ class OptaneConfigTest {
     }
 
     @Test
+    void batchingDefaultsOffAndPausesForOcclusion() throws IOException {
+        Path path = directory.resolve("optane.json");
+        Files.writeString(path, "{\"enabled\":true,\"terrainOcclusion\":false}");
+        OptaneConfig config = OptaneConfig.load(path);
+        assertFalse(config.terrainBatching());
+        config.setTerrainBatching(true);
+        config.save();
+        config = OptaneConfig.load(path);
+        assertTrue(config.useTerrainBatching());
+        config.setTerrainOcclusion(true);
+        assertFalse(config.useTerrainBatching());
+        config.setEnabled(false);
+        config.setTerrainOcclusion(false);
+        assertFalse(config.useTerrainBatching());
+        config.setEnabled(true);
+        assertTrue(config.useTerrainBatching());
+        Files.writeString(path, "{\"enabled\":true,\"terrainBatching\":1}");
+        assertFalse(OptaneConfig.load(path).isEnabled());
+    }
+
+    @Test
     void invalidConfigDisablesOptimizationsWithoutOverwritingInput() throws IOException {
         Path path = directory.resolve("optane.json");
         for (String source : new String[] { "{", "null", "{}", "{\"enabled\":\"true\"}",

@@ -1,4 +1,6 @@
 {
+  "optane.config.batching": "地形の描画命令を統合（試験的）",
+  "optane.config.batching.description": "対応するSodiumのOpenGLで不透明地形の描画をまとめます。地形の遮蔽判定を有効にすると統合は停止します。",
   "optane.config.terrain": "地形の遮蔽判定（試験的）",
   "optane.config.terrain.description": "現在の深度を使って遠くの不透明地形を判定します。対応版のSodiumとOpenGLが必要です。見通しのよい場所で遅くなる場合があります。",
   "optane.config.title": "Optane",
