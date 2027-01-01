@@ -46,11 +46,12 @@ jobs:
           { git rev-parse HEAD; java -version; lscpu; } 2>&1 | tee build/terrain/host.txt
           for version in 1.21.11 26.4.1; do
             log="build/terrain/$version.log"
-            timeout 12m xvfb-run -a -s '-screen 0 1280x720x24' \
+            timeout 13m xvfb-run -a -s '-screen 0 1280x720x24' \
               ./gradlew ":${version}:runClientTerrain" -Pterrain --no-parallel --console=plain --stacktrace \
               2>&1 | tee "$log"
             grep -Fq 'Optane terrain survey passed' "$log"
             grep 'OPTANE_TERRAIN,' "$log" > "build/terrain/$version.csv"
+            node .github/scripts/terrain.mjs "$version" | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - name: Upload terrain results
         if: "!cancelled()"

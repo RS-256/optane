@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.rs256.optane.client.testmixin.CreateWorldInvoker;
+import net.rs256.optane.client.config.TerrainSettings;
 import org.lwjgl.opengl.GL33C;
 
 public final class TerrainTrial {
@@ -13,6 +14,7 @@ public final class TerrainTrial {
     private static Object lastRegion, lastBuffer;
     private static int calls, draws, compatible, shared, empty, emptyDraws, query, size, passes;
     private boolean creating;
+    private boolean timing;
     private int ticks, view = -1, startPass;
 
     public static void start() {
@@ -34,6 +36,7 @@ public final class TerrainTrial {
         if (!client.isGameLoadFinished()) return;
         if (!creating) {
             creating = true;
+            TerrainSettings.apply(false);
             client.options.pauseOnLostFocus = false;
             client.options.renderDistance().set(12);
             client.options.enableVsync().set(false);
@@ -53,14 +56,22 @@ public final class TerrainTrial {
             ((CreateWorldInvoker) world).optane$create();
             return;
         }
-        if (++ticks > 4000) throw new AssertionError("No terrain progress: " + screen(client) + " passes=" + passes);
+        if (++ticks > 11000) throw new AssertionError("No terrain progress: " + screen(client) + " passes=" + passes);
         if (client.level == null || client.player == null || screen(client) != null) return;
         if (passes < 100 || passes == startPass) return;
-        if (view >= 0 && passes - startPass < 16) {
-            probing = passes - startPass >= 12;
+        if (view >= 0 && passes - startPass < 20) {
+            probing = passes - startPass >= 12 && passes - startPass < 16;
+            TerrainSettings.apply(passes - startPass >= 16);
             return;
         }
         probing = false;
+        if (view >= 0 && !timing) {
+            timing = true;
+            FrameTrial.start(view, TerrainSettings::apply);
+            return;
+        }
+        if (timing && !FrameTrial.finished()) return;
+        timing = false;
         if (view >= 0) {
             if (calls == 0 || draws == 0) throw new AssertionError("No opaque terrain");
             System.out.printf("OPTANE_TERRAIN,%d,%d,%d,%d,%d,%d,%d%n", view, calls, draws, shared, compatible, empty, emptyDraws);
@@ -103,6 +114,7 @@ public final class TerrainTrial {
     }
 
     public static void solidPass() {
+        FrameTrial.endFrame();
         passes++;
         lastRegion = lastBuffer = null;
     }
