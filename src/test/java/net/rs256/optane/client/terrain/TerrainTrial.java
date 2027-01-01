@@ -10,7 +10,7 @@ import net.rs256.optane.client.config.TerrainSettings;
 import org.lwjgl.opengl.GL33C;
 
 public final class TerrainTrial {
-    public static boolean probing;
+    public static boolean probing, verifying;
     private static Object lastRegion, lastBuffer;
     private static int calls, draws, compatible, shared, empty, emptyDraws, query, size, passes;
     private boolean creating;
@@ -61,10 +61,12 @@ public final class TerrainTrial {
         if (passes < 100 || passes == startPass) return;
         if (view >= 0 && passes - startPass < 20) {
             probing = passes - startPass >= 12 && passes - startPass < 16;
-            TerrainSettings.apply(passes - startPass >= 16);
+            verifying = passes - startPass >= 16;
+            TerrainSettings.apply(verifying);
             return;
         }
         probing = false;
+        verifying = false;
         if (view >= 0 && !timing && Boolean.getBoolean("optane.timeTerrain")) {
             timing = true;
             FrameTrial.start(view, TerrainSettings::apply);
@@ -77,6 +79,10 @@ public final class TerrainTrial {
             System.out.printf("OPTANE_TERRAIN,%d,%d,%d,%d,%d,%d,%d%n", view, calls, draws, shared, compatible, empty, emptyDraws);
         }
         if (++view == 8) {
+            if (Boolean.getBoolean("optane.timeTerrain")) {
+                System.out.println("OPTANE_VALIDATE," + tested + "," + rejected);
+                if (tested == 0) throw new AssertionError("No occlusion checks");
+            }
             System.out.println("Optane terrain survey passed");
             client.stop();
             return;
@@ -111,6 +117,26 @@ public final class TerrainTrial {
         }
         GL33C.glDeleteQueries(query);
         query = 0;
+    }
+
+    private static int tested, rejected, reference;
+
+    // In validation frames, run the real draw even when the proxy would reject it.
+    public static void checkProxy(int proxy) {
+        tested++;
+        if (GL33C.glGetQueryObjecti(proxy, GL33C.GL_QUERY_RESULT) != 0) return;
+        rejected++;
+        reference = GL33C.glGenQueries();
+        GL33C.glBeginQuery(GL33C.GL_ANY_SAMPLES_PASSED, reference);
+    }
+
+    public static void checkReference() {
+        if (reference == 0) return;
+        GL33C.glEndQuery(GL33C.GL_ANY_SAMPLES_PASSED);
+        int visible = GL33C.glGetQueryObjecti(reference, GL33C.GL_QUERY_RESULT);
+        GL33C.glDeleteQueries(reference);
+        reference = 0;
+        if (visible != 0) throw new AssertionError("Occlusion rejected visible terrain");
     }
 
     public static void solidPass() {
