@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
 import net.caffeinemc.mods.sodium.client.render.chunk.DefaultChunkRenderer;
+import net.caffeinemc.mods.sodium.client.render.chunk.lists.ChunkRenderListIterable;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
@@ -26,6 +27,14 @@ abstract class TerrainMixin {
     *///?}
 
     @Unique private OcclusionPass optane$occlusion;
+    @Unique private boolean optane$active;
+
+    @Inject(method = "render", at = @At("HEAD"))
+    private void optane$start(CallbackInfo ci, @Local(argsOnly = true) TerrainRenderPass pass) {
+        if (optane$occlusion != null) optane$occlusion.reset();
+        optane$active = pass == DefaultTerrainRenderPasses.SOLID && TerrainSupport.enabled();
+        if (optane$active && optane$occlusion == null) optane$occlusion = new OcclusionPass();
+    }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = DRAW), require = 0)
     private void optane$draw(
@@ -40,12 +49,8 @@ abstract class TerrainMixin {
             Operation<Void> original, @Local RenderRegion region,
             @Local(argsOnly = true) ChunkRenderMatrices matrices,
             @Local(argsOnly = true) CameraTransform camera,
-            @Local(argsOnly = true) TerrainRenderPass pass) {
-        boolean conditional = false;
-        if (pass == DefaultTerrainRenderPasses.SOLID && TerrainSupport.enabled()) {
-            if (optane$occlusion == null) optane$occlusion = new OcclusionPass();
-            conditional = optane$occlusion.begin(matrices, camera, region);
-        }
+            @Local(argsOnly = true) ChunkRenderListIterable lists) {
+        boolean conditional = optane$active && optane$occlusion.begin(matrices, camera, region, lists);
         try {
             //? if >=26 {
             original.call(batch, context);

@@ -10,12 +10,16 @@ function read(tag, header) {
   return rows.map(row => row.split(','));
 }
 function median(list) {
-  const a = list.toSorted((a,b) => a-b);
+  const a = [...list].sort((a,b) => a-b);
   return (a[Math.floor((a.length-1)/2)] + a[Math.floor(a.length/2)]) / 2;
 }
 const sum = list => list.reduce((a,b) => a+b,0);
 const fps = ns => 1e9 * ns.length / sum(ns);
-const p95 = ns => ns.toSorted((a,b) => a-b)[Math.ceil(ns.length*.95)-1]/1e6;
+const p95 = ns => [...ns].sort((a,b) => a-b)[Math.ceil(ns.length*.95)-1]/1e6;
+const validation = read('OPTANE_VALIDATE', 'probed,rejected');
+assert.equal(validation.length, 1);
+const [probed, rejected] = validation[0].map(Number);
+assert.ok(probed > 0 && rejected >= 0 && rejected <= probed);
 const frames = read('OPTANE_FRAMES', 'view,pair,order,' +
   Array.from({length:24}, (_,i) => 'frame_' + (i+1) + '_ns').join(','));
 const off = [], on = [], changes = [], noise = [];
@@ -37,6 +41,7 @@ for (const [idx, [view, pair, order, ...raw]] of frames.entries()) {
   }
 }
 console.log('## Minecraft ' + version + ' / Sodium / software OpenGL');
+console.log('Checked ' + probed + ' bounds, verified ' + rejected + ' rejections against real draws.');
 console.log('FPS ' + fps(off).toFixed(2) + ' → ' + fps(on).toFixed(2) +
   ', p95 ms ' + p95(off).toFixed(2) + ' → ' + p95(on).toFixed(2));
 console.log('Median paired frame time reduction ' + median(changes).toFixed(2) +
