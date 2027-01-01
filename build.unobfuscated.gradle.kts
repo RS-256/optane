@@ -11,7 +11,12 @@ dependencies {
     implementation("com.terraformersmc:modmenu:${property("deps.modmenu")}") { isTransitive = false }
 
     val sodium = "maven.modrinth:sodium:Q5eO2uNw"
-    if (providers.gradleProperty("terrain").isPresent) implementation(sodium) else compileOnly(sodium)
+    if (providers.gradleProperty("terrain").isPresent) {
+        implementation(sodium)
+    } else {
+        compileOnly(sodium)
+        testCompileOnly(sodium)
+    }
 
     val yacl = "maven.modrinth:yacl:${property("deps.yacl")}"
     if (providers.gradleProperty("withoutYacl").isPresent) {
