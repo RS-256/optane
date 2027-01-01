@@ -8,7 +8,7 @@ assert.ok(liveRows.length >= 120);
 const fields = liveHeader.split(',');
 const live = liveRows.map(line => Object.fromEntries(line.split(',').map((v,i) => [fields[i], Number(v)])));
 assert.ok(live.every(f => f.mode === -1 && !f.warmup && f.frame_ns > 0));
-for (const k of ['fill_ns','fill_calls','all_prepare_ns','solid_cpu_ns','submit_ns','solid_gpu_ns']) {
+for (const k of ['fill_ns','fill_calls','all_prepare_ns','solid_cpu_ns','submit_ns','solid_gpu_ns','pass_edges_ns','fade_buffer_ns']) {
   const values = live.map(f => f[k]).filter(x => x >= 0);
   console.log('PROFILE_LIVE,' + k + ',' + values.length + ',' + values.filter(x=>x>0).length + ',' +
     values.reduce((a,b)=>a+b,0)/values.length + ',' + Math.max(...values));

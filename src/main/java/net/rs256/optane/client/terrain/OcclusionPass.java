@@ -83,7 +83,9 @@ public final class OcclusionPass implements AutoCloseable {
         long t = FrameMetrics.begin();
         startConditional(id);
         if (FrameMetrics.current != null) {
-            FrameMetrics.current.submitNs += System.nanoTime() - t;
+            long ns = System.nanoTime() - t;
+            FrameMetrics.current.submitNs += ns;
+            FrameMetrics.current.probeNs += ns;
             FrameMetrics.current.conditional++;
         }
         return true;
@@ -147,7 +149,9 @@ public final class OcclusionPass implements AutoCloseable {
                 glBindVertexArray(priorVao);
                 glUseProgram(priorProgram);
                 if (FrameMetrics.current != null) {
-                    FrameMetrics.current.submitNs += System.nanoTime() - t;
+                    long ns = System.nanoTime() - t;
+                    FrameMetrics.current.submitNs += ns;
+                    FrameMetrics.current.probeNs += ns;
                     FrameMetrics.current.probes += predicates.size();
                 }
             }

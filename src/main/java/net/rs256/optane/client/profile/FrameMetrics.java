@@ -11,7 +11,8 @@ public final class FrameMetrics {
     static final String HEADER = "frame,round,pair,phase,mode,warmup,frame_ns,shadow_ns,shadow_calls,shadow_pieces,"
             + "fill_ns,fill_calls,opt_prepare_ns,submit_ns,upload_ns,solid_cpu_ns,all_prepare_ns,"
             + "world_gpu_ns,solid_gpu_ns,passes,regions,draw_calls,subdraws,probes,conditional,merged,upload_bytes,"
-            + "entity_shadows,terrain_supported,shadow_enabled,occlusion_enabled,batching_enabled";
+            + "fade_buffer_ns,pass_edges_ns,probe_submit_ns,entity_shadows,terrain_supported,shadow_enabled,"
+            + "occlusion_enabled,batching_enabled";
 
     public final int mode;
     final int index, round, pair, phase;
@@ -21,6 +22,7 @@ public final class FrameMetrics {
     public boolean supported;
     public long shadowStart, shadowNs, fillStart, fillNs, optNs, submitNs, uploadNs, solidNs;
     public long prepareStart, allPrepareNs, constantsStart, solidStart, uploadBytes;
+    public long fadeStart, fadeNs, setupStart, loopEnd, loopSubmit, edgeNs, probeNs;
     public int shadowCalls, pieces, fills, passes, regions, draws, subdraws, probes, conditional, merged;
 
     FrameMetrics(int index, boolean compare) {
@@ -55,13 +57,16 @@ public final class FrameMetrics {
     public void prepared(long start) { optNs += Math.max(0, System.nanoTime() - submitNs - start); }
 
     public void startSolid(boolean standard) {
+        loopEnd = fadeStart = 0;
         supported = standard;
         if (++passes == 1 && standard) DebugProfiler.stamp(2);
         solidStart = System.nanoTime();
     }
 
     public void endSolid() {
-        solidNs += System.nanoTime() - solidStart;
+        long now = System.nanoTime();
+        if (loopEnd != 0) edgeNs += Math.max(0, now - loopEnd - (submitNs - loopSubmit));
+        solidNs += now - solidStart;
         solidStart = 0;
         if (passes == 1 && supported) DebugProfiler.stamp(3);
     }
@@ -74,6 +79,7 @@ public final class FrameMetrics {
                 + "," + fillNs + "," + fills + "," + optNs + "," + submitNs + "," + uploadNs + "," + solidNs
                 + "," + allPrepareNs + "," + worldGpu + "," + solidGpu + "," + passes + "," + regions
                 + "," + draws + "," + subdraws + "," + probes + "," + conditional + "," + merged + "," + uploadBytes
+                + "," + fadeNs + "," + edgeNs + "," + probeNs
                 + "," + bit(entityShadows) + "," + bit(supported) + "," + bit(shadowEnabled)
                 + "," + bit(occlusionEnabled) + "," + bit(batchingEnabled);
     }

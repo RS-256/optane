@@ -29,6 +29,10 @@ final class ProfileReport {
                         mean(rows, f -> f.frameNs), mean(rows, f -> f.shadowNs), mean(rows, f -> f.fillNs),
                         mean(rows, f -> f.optNs), mean(rows, f -> f.submitNs), mean(rows, f -> f.uploadNs),
                         mean(rows, f -> f.solidNs), mean(rows, f -> f.solidGpu), mean(rows, f -> f.worldGpu)));
+                out.append("  fadeBuffer=").append(mean(rows, f -> f.fadeNs))
+                        .append(" passEdges=").append(mean(rows, f -> f.edgeNs))
+                        .append(" probeSubmit(subset)=").append(mean(rows, f -> f.probeNs))
+                        .append(" allPrepare=").append(mean(rows, f -> f.allPrepareNs)).append('\n');
             }
         }
         if (!frames.isEmpty() && frames.getFirst().pair >= 0) {

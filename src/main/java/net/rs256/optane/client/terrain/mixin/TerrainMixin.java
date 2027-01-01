@@ -85,6 +85,19 @@ abstract class TerrainMixin {
             optane$occlusion.reset();
         }
         if (row != null && (overhead || optane$batch != null)) row.prepared(t);
+        if (row != null) row.setupStart = System.nanoTime();
+    }
+
+    // The first and last iterator checks delimit pipeline setup and teardown.
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Ljava/util/Iterator;hasNext()Z"), require = 0)
+    private void optane$iteration(CallbackInfo ci) {
+        FrameMetrics row = FrameMetrics.current;
+        if (row != null && row.solidStart != 0) {
+            long now = System.nanoTime();
+            if (row.loopEnd == 0) row.edgeNs += now - row.setupStart;
+            row.loopEnd = now;
+            row.loopSubmit = row.submitNs;
+        }
     }
 
     @Inject(method = "render", at = @At("RETURN"), require = 0)
@@ -120,10 +133,21 @@ abstract class TerrainMixin {
         if (row != null) row.allPrepareNs += System.nanoTime() - row.prepareStart;
     }
     //?} else {
-    /*@Inject(method = "setModelMatrixUniforms", at = @At("HEAD"), require = 0)
+    /*@Inject(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion$DeviceResources;prepareChunkData(Lnet/caffeinemc/mods/sodium/client/gl/device/CommandList;)Lnet/caffeinemc/mods/sodium/client/gl/buffer/GlBuffer;"), require = 0)
+    private void optane$fade(CallbackInfo ci) {
+        FrameMetrics row = FrameMetrics.current;
+        if (row != null && row.solidStart != 0) row.fadeStart = System.nanoTime();
+    }
+
+    @Inject(method = "setModelMatrixUniforms", at = @At("HEAD"), require = 0)
     private static void optane$uniformStart(CallbackInfo ci) {
         FrameMetrics row = FrameMetrics.current;
-        if (row != null && row.solidStart != 0) row.constantsStart = System.nanoTime();
+        if (row != null && row.solidStart != 0) {
+            row.constantsStart = System.nanoTime();
+            if (row.fadeStart != 0) row.fadeNs += row.constantsStart - row.fadeStart;
+            row.fadeStart = 0;
+        }
     }
 
     @Inject(method = "setModelMatrixUniforms", at = @At("RETURN"), require = 0)
@@ -171,7 +195,11 @@ abstract class TerrainMixin {
             /*original.call(commands, tessellation, batch);
             *///?}
         } finally {
-            if (conditional) optane$occlusion.endConditional();
+            if (conditional) {
+                long end = FrameMetrics.begin();
+                optane$occlusion.endConditional();
+                if (row != null) row.probeNs += System.nanoTime() - end;
+            }
             if (row != null) row.submitted(t, batch.size);
         }
     }
