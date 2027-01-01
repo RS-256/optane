@@ -20,7 +20,7 @@
 | [Build](../.github/workflows/build.yml) | push、PR、手動 | `buildAndCollect` で両版のJUnitとjar検査を実行。`optane-jars` にバイナリ・ソースjarを14日、`junit-reports` にテストレポートを7日保存 |
 | [Client test](../.github/workflows/client-test.yml) | 手動、またはmainで設定実装・YACL試験・このワークフローを更新したとき（自動実行ではYACL抜きも確認） | XvfbとMesaを使い、Minecraft 1.21.11、26.4.1の順に起動。各試行のコンソール出力とクラッシュレポートを `client-logs` に7日保存 |
 | [Shadow benchmark](../.github/workflows/benchmark.yml) | 手動、または`main`・`feature/**` で対象のMixinや測定コードを更新したとき | [足元の影のベンチマーク](performance.md#足元の影のベンチマーク)。Client testと同じ同時実行グループを使う。計測CSV、環境、ログを `shadow-benchmark` に14日保存 |
-| [Sodium terrain](../.github/workflows/terrain.yml) | 手動、または `main`・`feature/sodium-terrain` の地形実装・試験・集計の更新 | `-Pterrain` でSodiumを追加。両版のOpenGLで遮蔽判定を照合し、フレーム間隔と比較結果を `terrain-results` に14日保存。起動試験と同じ実行枠を使う |
+| [Sodium terrain](../.github/workflows/terrain.yml) | 手動、または `main`・`feature/sodium-terrain`・`feature/sodium-batching` の地形実装・試験・集計の更新 | `-Pterrain` でSodiumを追加。両版のOpenGLで描画命令の統合（`batching`）または遮蔽判定（`occlusion`）を照合し、フレーム間隔と比較結果を `terrain-results` に14日保存。起動試験と同じ実行枠を使う |
 
 1. 機能完成時に [Client test](https://github.com/RS-256/optane/actions/workflows/client-test.yml) → **Run workflow** から対象ブランチを選ぶ。設定変更時だけ `without_yacl` をオンにする。通常の2版の後に、Mod Menuを残してYACLなしでも両版を試す。
 2. クライアントは1ジョブ内で順番に実行する。複数の実行要求は共通の同時実行グループで重複起動を防ぐ。先に失敗した場合、後続の版は未検証として修正後に再実行する。
@@ -78,6 +78,8 @@ JDK 25とGradle Wrapperを使う。Windowsでは `./gradlew` を `.\gradlew.bat`
 初回調査では実行可能なDefault environmentを確認した。このWindowsセッションからクラウドのGPU、画面、実ゲーム起動は検証していない。公式ガイドも全タスクでのDesktop viewerやGPU提供を保証していない。ローカルでの版別フォルダ分離はOSやGPUまで分離する仮想環境とは異なる。
 
 ## 地形の試験
+
+Actionsのpush時は統合の試験を行う。手動実行時は `feature` から `batching` または `occlusion` を選択する。統合の試験では `-Doptane.batchTrial=true -Doptane.timeTerrain=true` を試験プロセスに渡す。遮蔽判定と足元の影の再利用は停止する。[試験内容と対象条件](terrain-batching.md)を参照。
 
 通常の開発起動ではSodiumは任意。調査用には `./gradlew :1.21.11:runClientTerrain -Pterrain --no-parallel` を使い、終了後に26.4.1も同様に実行する。新しいワールドを毎回作成する。既定では調査のみ。時間の比較にはActionsと同じく試験プロセスに `-Doptane.timeTerrain=true` を指定する。新しいワールドの生成負荷があるため、ローカルの常用クライアントでの計測は避ける。通常起動や配布jarには検証用の同期読み取りを含めない。
 
