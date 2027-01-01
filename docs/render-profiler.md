@@ -1,6 +1,6 @@
 # 描画プロファイラー
 
-2027-01-01 ｜ [性能の採用基準](performance.md#採用基準)
+2027-01-01 ｜ [Actionsでの実測](results/2027-01-01-profile.md) ｜ [性能の採用基準](performance.md#採用基準)
 
 ## 測定の方針
 
@@ -35,6 +35,9 @@ CSVの時間単位はns。GPUの `-1` は欠測。テキストでは欠測を除
 | submit_ns, upload_ns | 描画・領域別定数・インデックス転送・判定用描画の発行に要したCPU経過時間。uploadはその内数。1.21.11の定数はsetModelMatrixUniforms、26.4.1はpushConstantsまたは統合用uniform。ドライバーの待ちやAPI呼び出し前後の処理を含む |
 | solid_cpu_ns | 不透明地形のrender全体。上記の送信とOptaneの処理、その他の状態設定を含む。1.21.11ではfillも含む |
 | all_prepare_ns | 26.4.1のprepare全体。全地形パス・共有バッファ確認などを含み、不透明地形のfillと重なる。1.21.11では該当なし |
+| fade_buffer_ns | 1.21.11で領域別フェードバッファを用意するprepareChunkDataの経過時間。必要な場合は書き込み反映と同期を含む。submitとは別。26.4.1では該当なし |
+| pass_edges_ns | 不透明パスの開始処理から領域ループの直前までと、ループ終了からパス末尾まで。計測したOptaneの初期処理と末尾の統合描画発行は除く |
+| probe_submit_ns | 箱の描画・遮蔽クエリの発行と条件付き描画の開始・終了のCPU時間。submitの内数。結果の確認はOptaneの準備に含む |
 | world_gpu_ns, solid_gpu_ns | GameRenderer.renderLevelとSodium不透明パスの前後のGPU時刻差。後者は通常前者の内数。OpenGLのタイムスタンプが利用可能な場合のみ。複数の不透明パスがあるフレームのsolidは欠測 |
 | passes, regions, draw_calls, subdraws | 不透明パス数、元の領域数、地形の描画API発行数、内部の描画範囲数。条件付き描画の発行も含む |
 | probes, conditional, merged, upload_bytes | 判定用の箱の数、条件付き描画数、統合で減らした範囲数（1.21.11）または呼び出し数（26.4.1）、計測対象の転送バイト数。1.21.11の通常の定数はバイト数に含まない |

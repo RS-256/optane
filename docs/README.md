@@ -5,6 +5,7 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 **目標は、普段のMod構成と画質を維持して、移動中や拠点で長くかかるフレームを減らすこと。** Fabric 版の Minecraft Java Edition 1.21.11 と 26.4.1 に対して、同じソースから版別のjarを作る。開発コードとテストはAIが生成し、既存テンプレートと依存ライブラリは区別して管理する。
 
 - [互換性の判定と移行状況](compatibility.md) と [提供された1.21.11の一覧](mods-1.21.11.csv)
+- [実機での計測とCSVの読み方](render-profiler.md)
 - [次の候補と優先順位、フレーム全体の計測手順](frame-time.md)
 - [AntimatterとSodiumの描画命令、CPUとGPUの切り分け](terrain-submission.md)
 - [Sodiumの描画命令の統合](terrain-batching.md)
@@ -70,3 +71,4 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 | 2027-01-01 | [mainでの追試](results/2027-01-01-terrain.md#mainでの追試)で1.21.11の平均FPS上昇は再現、26.4.1は低下。p95は両版で悪化。両版の起動と設定試験は成功 | 地形の判定は既定OFF。実機のフレーム時間の裏付けが得られるまで通常プレイには推奨しない |
 | 2027-01-01 | [Sodiumの不透明地形の描画命令を両版で統合](results/2027-01-01-batching.md)。8方向で色・深度が一致。描画範囲やAPI呼び出しは減少したが、フレーム時間の安定した短縮は未確認 | 既定OFFを維持。実機でインデックス更新と送信、頂点処理の費用を切り分ける |
 | 2027-01-01 | [main追試](results/2027-01-01-batching.md#mainでの追試)でも両版で命令数は減ったが、FPS向上は確認できず。[ビルド](https://github.com/RS-256/optane/actions/runs/53127736351)と[Sodiumなし・YACLあり／なしの起動](https://github.com/RS-256/optane/actions/runs/53127736395)が両版で成功 | 先頭の視点に負荷が偏る可能性があるため、初期表示と読み込み後を分けて測る |
+| 2027-01-01 | [3機能のCPU・GPU時間と視点変更時の内訳](results/2027-01-01-profile.md)を両版で測定。配布jarに[デバッグプロファイラー](render-profiler.md)を追加 | [次の方針](frame-time.md)。1.21.11は読み込み時のフェード用バッファ同期、26.4.1は実機での地形GPU時間とAPI発行を確認する |
