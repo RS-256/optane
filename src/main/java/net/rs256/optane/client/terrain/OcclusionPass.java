@@ -7,6 +7,8 @@ import net.caffeinemc.mods.sodium.client.render.chunk.lists.ChunkRenderListItera
 import net.caffeinemc.mods.sodium.client.render.chunk.lists.ChunkRenderList;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import net.minecraft.core.SectionPos;
 import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
 import org.joml.Matrix4f;
 import org.lwjgl.system.MemoryStack;
@@ -41,11 +43,29 @@ public final class OcclusionPass implements AutoCloseable {
 
     private final Matrix4f clip = new Matrix4f();
     private final Reference2IntOpenHashMap<RenderRegion> predicates = new Reference2IntOpenHashMap<>();
+    private final Long2IntOpenHashMap retry = new Long2IntOpenHashMap();
+    private float[] boxes = new float[32 * 6];
+    private int frame;
     private int[] queries = new int[32];
     private int program, vao, transform, low, high, submitted;
     private boolean failed;
 
+    private static long key(RenderRegion region) {
+        return SectionPos.asLong(region.getChunkX(), region.getChunkY(), region.getChunkZ());
+    }
+
     public void reset() {
+        // An old result can only cause more geometry to be drawn. Never wait for it.
+        if ((++frame & 127) == 0) retry.clear();
+        var it = predicates.reference2IntEntrySet().fastIterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            int id = entry.getIntValue();
+            if (glGetQueryObjecti(id, GL_QUERY_RESULT_AVAILABLE) == 0
+                    || glGetQueryObjecti(id, GL_QUERY_RESULT) != 0) {
+                retry.put(key(entry.getKey()), frame + 32);
+            }
+        }
         predicates.clear();
         submitted = 0;
     }
@@ -56,8 +76,8 @@ public final class OcclusionPass implements AutoCloseable {
         // Draw nearby terrain normally, test the remaining regions together and keep
         // drawing while the GPU handles those tests. Previously unseen depth can only
         // make this conservative for an opaque pass with monotonic depth writes.
-        if (++submitted == 4) prepare(matrices, camera, lists, region);
-        int id = predicates.removeInt(region);
+        if (++submitted == 5) prepare(matrices, camera, lists, region);
+        int id = predicates.getInt(region);
         if (id == 0) return false;
         startConditional(id);
         return true;
@@ -74,10 +94,27 @@ public final class OcclusionPass implements AutoCloseable {
         int depth = glGetInteger(GL_DEPTH_FUNC);
         if (depth != GL_LESS && depth != GL_LEQUAL && depth != GL_GREATER && depth != GL_GEQUAL) return;
         if (program == 0 && !init()) return;
+        boolean reached = false;
+        for (var it = lists.iterator(false); it.hasNext();) {
+            var list = it.next();
+            var region = list.getRegion();
+            if (!reached) {
+                reached = region == current;
+                continue;
+            }
+            // Avoid paying the probe cost for sparse regions.
+            if (list.getSectionsWithGeometryCount() < 2 || retry.get(key(region)) > frame ||
+                    region.getStorage(DefaultTerrainRenderPasses.SOLID) == null) continue;
+            collect(list, region, camera);
+        }
+        if (predicates.isEmpty()) return;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             var mask = stack.malloc(4);
             glGetBooleanv(GL_COLOR_WRITEMASK, mask);
-            if (mask.getInt(0) != 0x01010101) return;
+            if (mask.getInt(0) != 0x01010101) {
+                predicates.clear();
+                return;
+            }
             int priorProgram = glGetInteger(GL_CURRENT_PROGRAM);
             int priorVao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
             boolean cull = glIsEnabled(GL_CULL_FACE);
@@ -88,18 +125,13 @@ public final class OcclusionPass implements AutoCloseable {
                 glColorMaski(0, false, false, false, false);
                 glDepthMask(false);
                 if (cull) glDisable(GL_CULL_FACE);
-                boolean reached = false;
-                for (var it = lists.iterator(false); it.hasNext();) {
-                    var list = it.next();
-                    var region = list.getRegion();
-                    if (!reached) {
-                        reached = region == current;
-                        continue;
-                    }
-                    // Avoid paying the probe cost for sparse regions.
-                    if (list.getSectionsWithGeometryCount() < 8 ||
-                            region.getStorage(DefaultTerrainRenderPasses.SOLID) == null) continue;
-                    probe(list, region, camera);
+                for (int i = 0; i < predicates.size(); i++) {
+                    int b = 6 * i;
+                    glUniform3f(low, boxes[b], boxes[b+1], boxes[b+2]);
+                    glUniform3f(high, boxes[b+3], boxes[b+4], boxes[b+5]);
+                    glBeginQuery(GL_ANY_SAMPLES_PASSED, queries[i]);
+                    glDrawArrays(GL_TRIANGLES, 0, 36);
+                    glEndQuery(GL_ANY_SAMPLES_PASSED);
                 }
             } finally {
                 if (cull) glEnable(GL_CULL_FACE);
@@ -111,7 +143,7 @@ public final class OcclusionPass implements AutoCloseable {
         }
     }
 
-    private void probe(ChunkRenderList list, RenderRegion region, CameraTransform camera) {
+    private void collect(ChunkRenderList list, RenderRegion region, CameraTransform camera) {
         var sections = list.sectionsWithGeometryIterator(false);
         if (sections == null) return;
         int x0 = 8, y0 = 4, z0 = 8, x1 = -1, y1 = -1, z1 = -1;
@@ -140,20 +172,24 @@ public final class OcclusionPass implements AutoCloseable {
                 + Math.min(clip.m13() * ay, clip.m13() * by) + Math.min(clip.m23() * az, clip.m23() * bz);
         if (!(minW > 2)) return;
         int slot = predicates.size();
-        if (slot >= queries.length) queries = Arrays.copyOf(queries, queries.length * 2);
+        if (slot >= queries.length) {
+            queries = Arrays.copyOf(queries, queries.length * 2);
+            boxes = Arrays.copyOf(boxes, queries.length * 6);
+        }
         if (queries[slot] == 0) queries[slot] = glGenQueries();
-        int id = queries[slot];
-        glUniform3f(low, ax, ay, az);
-        glUniform3f(high, bx, by, bz);
-        glBeginQuery(GL_ANY_SAMPLES_PASSED, id);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
-        glEndQuery(GL_ANY_SAMPLES_PASSED);
-        predicates.put(region, id);
+        int b = slot * 6;
+        boxes[b] = ax;
+        boxes[b+1] = ay;
+        boxes[b+2] = az;
+        boxes[b+3] = bx;
+        boxes[b+4] = by;
+        boxes[b+5] = bz;
+        predicates.put(region, queries[slot]);
     }
 
-    // Only the GPU consumes this draw's predicate. No client readback.
+    // If the GPU cannot decide immediately, drawing the region is always safe.
     private void startConditional(int id) {
-        glBeginConditionalRender(id, GL_QUERY_WAIT);
+        glBeginConditionalRender(id, GL_QUERY_NO_WAIT);
     }
 
     public void endConditional() {
@@ -196,7 +232,8 @@ public final class OcclusionPass implements AutoCloseable {
     public void close() {
         for (int id : queries) if (id != 0) glDeleteQueries(id);
         Arrays.fill(queries, 0);
-        reset();
+        predicates.clear();
+        retry.clear();
         if (vao != 0) glDeleteVertexArrays(vao);
         if (program != 0) glDeleteProgram(program);
         vao = program = 0;

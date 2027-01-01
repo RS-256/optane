@@ -31,9 +31,11 @@ abstract class TerrainMixin {
 
     @Inject(method = "render", at = @At("HEAD"))
     private void optane$start(CallbackInfo ci, @Local(argsOnly = true) TerrainRenderPass pass) {
-        if (optane$occlusion != null) optane$occlusion.reset();
         optane$active = pass == DefaultTerrainRenderPasses.SOLID && TerrainSupport.enabled();
-        if (optane$active && optane$occlusion == null) optane$occlusion = new OcclusionPass();
+        if (optane$active) {
+            if (optane$occlusion == null) optane$occlusion = new OcclusionPass();
+            optane$occlusion.reset();
+        }
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE", target = DRAW), require = 0)
