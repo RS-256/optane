@@ -21,6 +21,7 @@ public final class OptaneConfig {
     private final Path path;
     private volatile boolean enabled;
     private volatile boolean shadowChunks = DEFAULT_SHADOW_CHUNKS;
+    private volatile boolean terrainOcclusion;
 
     private OptaneConfig(Path path, boolean enabled) {
         this.path = path;
@@ -35,6 +36,9 @@ public final class OptaneConfig {
             OptaneConfig config = new OptaneConfig(path, readBoolean(json, "enabled"));
             if (json.has("shadowChunks")) {
                 config.shadowChunks = readBoolean(json, "shadowChunks");
+            }
+            if (json.has("terrainOcclusion")) {
+                config.terrainOcclusion = readBoolean(json, "terrainOcclusion");
             }
             return config;
         } catch (NoSuchFileException missing) {
@@ -55,6 +59,18 @@ public final class OptaneConfig {
 
     public boolean useShadowChunks() {
         return enabled && shadowChunks;
+    }
+
+    public boolean terrainOcclusion() {
+        return terrainOcclusion;
+    }
+
+    public boolean useTerrainOcclusion() {
+        return enabled && terrainOcclusion;
+    }
+
+    void setTerrainOcclusion(boolean value) {
+        terrainOcclusion = value;
     }
 
     public boolean shadowChunks() {
@@ -81,6 +97,7 @@ public final class OptaneConfig {
                 JsonObject json = new JsonObject();
                 json.addProperty("enabled", enabled);
                 json.addProperty("shadowChunks", shadowChunks);
+                json.addProperty("terrainOcclusion", terrainOcclusion);
                 Files.writeString(temp, json + "\n");
                 Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
             } finally {

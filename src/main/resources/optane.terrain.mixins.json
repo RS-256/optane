@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "net.rs256.optane.client.terrain.mixin",
+  "plugin": "net.rs256.optane.client.terrain.TerrainPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["TerrainMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

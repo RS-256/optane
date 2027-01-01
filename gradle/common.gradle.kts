@@ -63,6 +63,8 @@ val sources = tasks.named<AbstractArchiveTask>(if (remap) "remapSourcesJar" else
 
 tasks.named<Test>("test") {
     useJUnitPlatform()
+    // Loaded by Fabric only. JUnit discovery would resolve the optional Sodium types.
+    exclude("**/terrain/mixin/**")
     val jarFile = binary.flatMap { it.archiveFile }
     inputs.file(jarFile)
     systemProperty("optane.test.jar", jarFile.get().asFile.absolutePath)

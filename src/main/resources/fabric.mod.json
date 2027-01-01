@@ -11,7 +11,8 @@
   "license": "CC0-1.0",
   "environment": "client",
   "mixins": [
-    { "config": "optane.client.mixins.json", "environment": "client" }
+    { "config": "optane.client.mixins.json", "environment": "client" },
+    { "config": "optane.terrain.mixins.json", "environment": "client" }
   ],
   "entrypoints": {
     "client": ["net.rs256.optane.client.OptaneClient"],

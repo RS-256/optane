@@ -1,4 +1,6 @@
 {
+  "optane.config.terrain": "地形の遮蔽判定（試験的）",
+  "optane.config.terrain.description": "現在の深度を使って遠くの不透明地形を判定します。対応版のSodiumとOpenGLが必要です。見通しのよい場所で遅くなる場合があります。",
   "optane.config.title": "Optane",
   "optane.config.general": "一般",
   "optane.config.shadow_chunks": "足元の影でチャンクを再利用（試験的）",

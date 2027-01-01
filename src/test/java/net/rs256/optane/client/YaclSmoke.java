@@ -15,10 +15,13 @@ final class YaclSmoke {
         var options = settings.config.categories().getFirst().groups().getFirst().options();
         Option<Boolean> toggle = (Option<Boolean>) options.getFirst();
         Option<Boolean> shadows = (Option<Boolean>) options.get(1);
+        Option<Boolean> terrain = (Option<Boolean>) options.get(2);
+        boolean initialTerrain = terrain.pendingValue();
         boolean initialShadows = shadows.pendingValue();
         boolean initial = OptaneClient.isEnabled();
         toggle.requestSet(!initial);
         shadows.requestSet(!initialShadows);
+        terrain.requestSet(!initialTerrain);
         if (OptaneClient.isEnabled() != initial || OptaneClient.config().shadowChunks() != initialShadows) {
             throw new AssertionError("Applied before saving");
         }
@@ -26,6 +29,7 @@ final class YaclSmoke {
         var file = FabricLoader.getInstance().getConfigDir().resolve("optane.json");
         OptaneConfig stored = OptaneConfig.load(file);
         if (OptaneClient.isEnabled() == initial || stored.isEnabled() == initial
+                || stored.terrainOcclusion() == initialTerrain || OptaneClient.config().terrainOcclusion() == initialTerrain
                 || OptaneClient.config().shadowChunks() == initialShadows || stored.shadowChunks() == initialShadows
                 || stored.useShadowChunks() != (!initial && !initialShadows)) {
             throw new AssertionError("Failed to apply or persist the toggle");
