@@ -30,6 +30,7 @@ public final class TerrainTrial {
     }
 
     private void tick(Minecraft client) {
+        if (view >= 8) return;
         if (!client.isGameLoadFinished()) return;
         if (!creating) {
             creating = true;
@@ -38,6 +39,12 @@ public final class TerrainTrial {
             client.options.enableVsync().set(false);
             client.options.framerateLimit().set(260);
             client.options.bobView().set(false);
+            //? if >=26 {
+            if (net.caffeinemc.mods.sodium.client.gpu.device.backend.DrawBackend.BACKEND
+                    != net.caffeinemc.mods.sodium.client.gpu.device.backend.DrawBackend.OPENGL) {
+                throw new AssertionError("Terrain survey requires a current OpenGL context");
+            }
+            //?}
             System.out.println("Terrain OpenGL " + GL33C.glGetString(GL33C.GL_RENDERER));
             CreateWorldScreen.openFresh(client, () -> { throw new AssertionError("World cancelled"); });
             var world = (CreateWorldScreen) screen(client);

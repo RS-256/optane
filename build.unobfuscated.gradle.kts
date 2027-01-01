@@ -44,6 +44,7 @@ loom {
         source(sourceSets.test.get())
         isIdeConfigGenerated = false
         runDir("build/clientTerrain")
+        programArgs("--graphicsBackend", "OPENGL")
         property("optane.terrain", "true")
     }
     runConfigs.create("clientBenchmark") {

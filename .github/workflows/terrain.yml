@@ -44,9 +44,6 @@ jobs:
           mkdir -p build/terrain
           { git rev-parse HEAD; java -version; lscpu; } 2>&1 | tee build/terrain/host.txt
           for version in 1.21.11 26.4.1; do
-            game="versions/$version/build/clientTerrain"
-            mkdir -p "$game"
-            printf 'preferredGraphicsBackend:"opengl"\n' > "$game/options.txt"
             log="build/terrain/$version.log"
             timeout 12m xvfb-run -a -s '-screen 0 1280x720x24' \
               ./gradlew ":${version}:runClientTerrain" -Pterrain --no-parallel --console=plain --stacktrace \
