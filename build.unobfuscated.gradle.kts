@@ -10,6 +10,9 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
     implementation("com.terraformersmc:modmenu:${property("deps.modmenu")}") { isTransitive = false }
 
+    val sodium = "maven.modrinth:sodium:Q5eO2uNw"
+    if (providers.gradleProperty("terrain").isPresent) implementation(sodium) else compileOnly(sodium)
+
     val yacl = "maven.modrinth:yacl:${property("deps.yacl")}"
     if (providers.gradleProperty("withoutYacl").isPresent) {
         compileOnly(yacl)
@@ -30,6 +33,13 @@ loom {
         isIdeConfigGenerated = false
         runDir("build/clientSmoke")
         property("optane.test.yacl", (!providers.gradleProperty("withoutYacl").isPresent).toString())
+    }
+    runConfigs.create("clientTerrain") {
+        client()
+        source(sourceSets.test.get())
+        isIdeConfigGenerated = false
+        runDir("build/clientTerrain")
+        property("optane.terrain", "true")
     }
     runConfigs.create("clientBenchmark") {
         client()

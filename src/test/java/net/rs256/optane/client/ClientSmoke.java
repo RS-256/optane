@@ -12,6 +12,10 @@ public final class ClientSmoke implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        if (Boolean.getBoolean("optane.terrain")) {
+            net.rs256.optane.client.terrain.TerrainTrial.start();
+            return;
+        }
         if (Boolean.getBoolean("optane.benchmark")) {
             net.rs256.optane.client.config.ShadowBenchmark.start();
             return;
