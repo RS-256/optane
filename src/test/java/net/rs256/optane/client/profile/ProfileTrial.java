@@ -11,10 +11,12 @@ public final class ProfileTrial {
     private static final boolean IRIS = Boolean.getBoolean("optane.irisTrial");
     private static int first = -1, direction = -1;
     private static boolean started, stopped;
+    private static boolean done;
 
     private ProfileTrial() {}
 
     public static void tick(Minecraft client, int passes) {
+        if (done) return;
         if (started) {
             if (DebugProfiler.active()) {
                 var row = FrameMetrics.current;
@@ -49,6 +51,7 @@ public final class ProfileTrial {
             } else if (!DebugProfiler.active()) {
                 if (DebugProfiler.lastCsv() == null) throw new AssertionError("Missing shader profile");
                 System.out.println("Optane shader profile saved");
+                done = true;
                 client.stop();
             }
             return;

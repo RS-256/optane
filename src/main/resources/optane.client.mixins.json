@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "EntityShadowMixin", "ProfileFrameMixin", "ProfileShadowMixin", "ProfileWorldMixin",
-    "ProfileIrisMixin", "ProfileShadowMapMixin", "ProfileEntitiesMixin", "ProfileFeaturesMixin"
+    "ProfileIrisMixin", "ProfileShadowMapMixin", "ProfileShadowCompositeMixin",
+    "ProfileEntitiesMixin", "ProfileFeaturesMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

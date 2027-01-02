@@ -11,7 +11,7 @@ assert 'Iris active=1 pack=OptaneTrial' in file.with_suffix('.txt').read_text()
 rows = list(csv.DictReader(file.open()))
 assert len(rows) >= 8 and all(r['iris_active'] == '1' and r['terrain_supported'] == '0' for r in rows)
 print(f'### Iris {version} ({len(rows)} frames)')
-for name in ('begin','shadow_map','shadow_comp','prepare','solid','cutout','entity_submit','features',
+for name in ('begin','shadow_map','shadow_comp','prepare','solid','cutout','translucent','entity_submit','features',
              'hand_depth','translucent_depth','deferred','composite','final'):
     key = 'iris_' + name
     cpu = sum(int(r[key+'_cpu_ns']) > 0 for r in rows)
