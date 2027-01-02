@@ -33,6 +33,7 @@ final class ProfileReport {
                         .append(" passEdges=").append(mean(rows, f -> f.edgeNs))
                         .append(" probeSubmit(subset)=").append(mean(rows, f -> f.probeNs))
                         .append(" allPrepare=").append(mean(rows, f -> f.allPrepareNs)).append('\n');
+                if (rows.getFirst().irisActive == 1) shaderSummary(out, rows, intervals);
             }
         }
         if (!frames.isEmpty() && frames.getFirst().pair >= 0) {
@@ -61,8 +62,34 @@ final class ProfileReport {
         if (frames.stream().noneMatch(f -> f.supported))
             out.append("No supported Sodium OpenGL pass. Ignore terrain comparisons.\n");
         if (frames.stream().noneMatch(f -> f.pieces > 0))
-            out.append("No shadow geometry. Check Entity Shadows and nearby entities.\n");
+            out.append("No vanilla entity shadow geometry. This is independent of the Iris shadow map.\n");
         return out.toString();
+    }
+
+    private static void shaderSummary(StringBuilder out, List<FrameMetrics> rows, long[] intervals) {
+        int run = 0, longest = 0, slow = 0, verySlow = 0;
+        for (var row : rows) {
+            if (row.frameNs > 20_000_000L) {
+                slow++;
+                longest = Math.max(longest, ++run);
+            } else run = 0;
+            if (row.frameNs >= 33_333_334L) verySlow++;
+        }
+        out.append(String.format(Locale.ROOT, "  p99=%.3f >20ms=%.2f%% >=1/30s=%.2f%%",
+                intervals[(int) Math.ceil(.99 * intervals.length) - 1] / 1e6,
+                100.0 * slow / rows.size(), 100.0 * verySlow / rows.size()));
+        if (rows.getFirst().mode == FrameMetrics.LIVE) out.append(" longest>20ms=").append(longest);
+        out.append("\n  Iris pass means (ms, measured frames only). Shadow map includes shadow_comp. ")
+                .append("Entity submission is CPU only. Features are shared. Do not sum nested intervals.\n");
+        for (var pass : ShaderPass.ALL) {
+            int i = pass.ordinal();
+            long calls = rows.stream().mapToLong(f -> f.shader.calls[i]).sum();
+            out.append("  ").append(pass.column).append(" calls=").append(calls)
+                    .append(" CPU=").append(mean(rows, f -> f.shader.cpu(i)))
+                    .append(" GPU=").append(mean(rows, f -> f.shader.gpu[i])).append('\n');
+        }
+        if (rows.stream().noneMatch(f -> f.shader.calls[ShaderPass.COMPOSITE.ordinal()] > 0))
+            out.append("  Iris composite hook not observed. Check version and active pipeline.\n");
     }
 
     private static String delta(List<FrameMetrics> frames, int pair, ToLongFunction<FrameMetrics> metric) {

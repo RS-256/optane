@@ -26,7 +26,8 @@ public final class DebugProfiler {
     private final ArrayList<FrameMetrics> rows = new ArrayList<>(LIMIT);
     private final boolean compare;
     private final Object level;
-    private final GpuClock clock = new GpuClock();
+    private final IrisState iris = IrisState.capture();
+    private final GpuClock clock = new GpuClock(iris.active() == 1);
     private final String environment;
     private long start;
     private int drain;
@@ -38,7 +39,8 @@ public final class DebugProfiler {
         environment = "MC " + version("minecraft") + " / Sodium " + version("sodium") + " / Iris " + version("iris")
                 + "\n" + clock.renderer + "\n" + mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight()
                 + " distance=" + mc.options.renderDistance().get() + " vsync=" + mc.options.enableVsync().get()
-                + " fpsLimit=" + mc.options.framerateLimit().get() + " compare=" + compare + "\n";
+                + " fpsLimit=" + mc.options.framerateLimit().get() + " compare=" + compare + "\n"
+                + "Iris active=" + iris.active() + " pack=" + iris.name() + "\n";
     }
 
     private static String version(String id) {
@@ -105,6 +107,11 @@ public final class DebugProfiler {
         long now = System.nanoTime();
         if (FrameMetrics.current != null) FrameMetrics.current.frameNs = now - start;
         FrameMetrics.current = null;
+        if (!stopping && iris.changed()) {
+            // Exclude the frame that crossed a pack switch or reload.
+            if (!rows.isEmpty()) rows.removeLast();
+            stopping = true;
+        }
         if (mc.level != level || mc.player == null || (compare && (!OptaneClient.isEnabled() || screenOpen(mc))))
             stopping = true;
         if (stopping || rows.size() >= (compare ? FrameMetrics.LENGTH : LIMIT)) {
@@ -114,6 +121,8 @@ public final class DebugProfiler {
         }
         start = now;
         var row = new FrameMetrics(rows.size(), compare);
+        row.irisActive = iris.active();
+        if (row.irisActive == 1) row.shader = new ShaderTimings();
         rows.add(row);
         FrameMetrics.current = row;
         var config = OptaneClient.config();
