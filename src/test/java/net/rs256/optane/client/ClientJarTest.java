@@ -19,6 +19,14 @@ class ClientJarTest {
             JsonObject mod = JsonParser.parseString(metadata).getAsJsonObject();
             assertEquals("optane", mod.get("id").getAsString());
             assertEquals("client", mod.get("environment").getAsString());
+            for (String locale : new String[] { "en_us", "ja_jp" }) {
+                var entry = jar.getJarEntry("assets/optane/lang/" + locale + ".json");
+                assertNotNull(entry);
+                var messages = JsonParser.parseString(new String(jar.getInputStream(entry).readAllBytes(),
+                        StandardCharsets.UTF_8)).getAsJsonObject();
+                assertTrue(messages.has("key.optane.record"));
+                assertTrue(messages.has("optane.profile.saved"));
+            }
             var mixin = mod.getAsJsonArray("mixins").get(0).getAsJsonObject();
             assertEquals("client", mixin.get("environment").getAsString());
             assertNotNull(jar.getJarEntry(mixin.get("config").getAsString()));

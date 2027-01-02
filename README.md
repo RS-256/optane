@@ -32,6 +32,7 @@ Mod MenuとYetAnotherConfigLib（YACL）を導入すると、Mod Menu → Optane
 配布用jarで利用できます。**設定 → 操作設定 → キー割り当て → Optane デバッグ** で「描画プロファイルの記録開始・停止」と「3機能の自動比較・中止」にキーを割り当てます。初期状態は未割り当てです。
 
 - 普段のプレイを記録するときは「記録」を押し、もう一度押して保存します。
+- **Irisでシェーダーを有効にして「記録」** すると、パック名、影マップ、地形、深度コピー、合成などのCPU・GPU時間と、20 msを超えたフレームの割合を自動で記録します。パックごとに別の記録を作ります。[撮影時の計測手順](docs/render-profiler.md#撮影時のシェーダー計測)
 - 比較するときはOptane全体を有効にし、周辺が読み込まれた場所で「自動比較」を押します。視点を固定して1,408フレーム待ちます。保存済みの設定は変更しません。
 - ゲームフォルダーの `debug/optane/` に集計（.txt）とフレーム別の記録（.csv）を保存します。対象のSodiumとOpenGLで、不透明地形の命令準備・API発行・GPU時刻差を計測します。[使い方と数値の読み方](docs/render-profiler.md)を参照してください。
 
@@ -56,4 +57,4 @@ JDK 25でGradle Wrapperを実行します。Windowsでは `./gradlew` を `.\gra
 機能完成時には [Client test](https://github.com/RS-256/optane/actions/workflows/client-test.yml) の **Run workflow** から両版の起動と設定保存を確認できます。
 実行条件とログの見方は[検証手順](docs/testing.md#github-actions)を参照してください。
 [Shadow benchmark](https://github.com/RS-256/optane/actions/workflows/benchmark.yml) で、影の抽出結果が一致することと、機能のON/OFFによるCPU時間の差を調べられます。[測定範囲と読み方](docs/performance.md#足元の影のベンチマーク)も参照してください。
-[Sodium terrain](https://github.com/RS-256/optane/actions/workflows/terrain.yml) はSodium導入時の描画を調査し、描画命令の統合、遮蔽判定、3機能のプロファイルを選んで検証できます。
+[Sodium terrain](https://github.com/RS-256/optane/actions/workflows/terrain.yml) はSodium導入時の描画を調査し、描画命令の統合、遮蔽判定、3機能のプロファイル、Irisのシェーダー計測を選んで検証できます。

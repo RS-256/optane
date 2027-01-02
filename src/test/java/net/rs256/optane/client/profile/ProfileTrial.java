@@ -8,12 +8,15 @@ import java.nio.file.Files;
 
 public final class ProfileTrial {
     public static final boolean ENABLED = Boolean.getBoolean("optane.profileTrial");
+    private static final boolean IRIS = Boolean.getBoolean("optane.irisTrial");
     private static int first = -1, direction = -1;
     private static boolean started, stopped;
+    private static boolean done;
 
     private ProfileTrial() {}
 
     public static void tick(Minecraft client, int passes) {
+        if (done) return;
         if (started) {
             if (DebugProfiler.active()) {
                 var row = FrameMetrics.current;
@@ -39,6 +42,19 @@ public final class ProfileTrial {
             first = passes;
             client.options.entityShadows().set(true);
             DebugProfiler.toggle(client, false);
+        }
+        if (IRIS) {
+            if (passes - first < 48) return;
+            if (!stopped) {
+                DebugProfiler.toggle(client, false);
+                stopped = true;
+            } else if (!DebugProfiler.active()) {
+                if (DebugProfiler.lastCsv() == null) throw new AssertionError("Missing shader profile");
+                System.out.println("Optane shader profile saved");
+                done = true;
+                client.stop();
+            }
+            return;
         }
         int view = (passes - first) / 16;
         if (view < 8) {

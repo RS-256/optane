@@ -5,15 +5,17 @@ on:
     inputs:
       feature:
         type: choice
-        options: [profile, batching, occlusion]
+        options: [shader, profile, batching, occlusion]
         default: batching
         description: Terrain optimization to compare
   push:
-    branches: [main, 'feature/sodium-terrain', 'feature/sodium-batching', 'feature/render-profiler']
+    branches: [main, 'feature/sodium-terrain', 'feature/sodium-batching', 'feature/render-profiler', 'feature/iris-pass-profiler']
     paths:
       - .github/workflows/terrain.yml
       - .github/scripts/terrain.mjs
       - .github/scripts/profile.mjs
+      - .github/scripts/iris-trial.sh
+      - src/main/java/net/rs256/optane/client/mixin/Profile*.java
       - src/main/java/net/rs256/optane/client/profile/**
       - src/test/java/net/rs256/optane/client/profile/**
       - src/test/java/net/rs256/optane/client/config/ProfileFixtures.java
@@ -55,17 +57,30 @@ jobs:
           mkdir -p build/terrain
           { git rev-parse HEAD; java -version; lscpu; } 2>&1 | tee build/terrain/host.txt
           feature="${{ inputs.feature || (github.ref_name == 'feature/render-profiler' && 'profile') || 'batching' }}"
-          if [[ "$feature" == profile ]]; then
+          if [[ "$GITHUB_REF_NAME" == feature/iris-pass-profiler && "$GITHUB_EVENT_NAME" == push ]]; then
+            feature=shader
+          fi
+          if [[ "$feature" == shader ]]; then
+            export JAVA_TOOL_OPTIONS="-Doptane.profileTrial=true -Doptane.irisTrial=true"
+          elif [[ "$feature" == profile ]]; then
             export JAVA_TOOL_OPTIONS="-Doptane.profileTrial=true"
           else
             export JAVA_TOOL_OPTIONS="-Doptane.timeTerrain=true -Doptane.batchTrial=${{ inputs.feature != 'occlusion' }}"
           fi
           for version in 1.21.11 26.4.1; do
             log="build/terrain/$version.log"
+            args=()
+            if [[ "$feature" == shader ]]; then
+              bash .github/scripts/iris-trial.sh "$version" setup
+              args+=("-PirisTrial=$version")
+            fi
             timeout 13m xvfb-run -a -s '-screen 0 1280x720x24' \
-              ./gradlew ":${version}:runClientTerrain" -Pterrain --no-parallel --console=plain --stacktrace \
+              ./gradlew ":${version}:runClientTerrain" -Pterrain "${args[@]}" --no-parallel --console=plain --stacktrace \
               2>&1 | tee "$log"
-            if [[ "$feature" == profile ]]; then
+            if [[ "$feature" == shader ]]; then
+              grep -Fq 'Optane shader profile saved' "$log"
+              bash .github/scripts/iris-trial.sh "$version" verify | tee -a "$GITHUB_STEP_SUMMARY"
+            elif [[ "$feature" == profile ]]; then
               grep -Fq 'Optane profiler passed' "$log"
               cp "versions/$version/build/clientTerrain/debug/optane/"*-compare.csv "build/terrain/$version.csv"
               cp "versions/$version/build/clientTerrain/debug/optane/"*-compare.txt "build/terrain/$version.txt"

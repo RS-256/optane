@@ -87,6 +87,8 @@ Actionsのpush時は統合の試験を行う。`feature/render-profiler` ブラ�
 
 ### プロファイル試験
 
+[Sodium terrain](../.github/workflows/terrain.yml) の `shader` は、一時的なテスト環境にIris 1.10.7（1.21.11）と1.12.5（26.4.1）を順に導入し、[自作の最小パック](../.github/scripts/iris-trial.sh)を有効にする。テスト用jarのSHA-512を照合し、通常ビルドにIrisは含めない。通常の記録キーと同じ処理で出力し、パック名、各工程のCPU時間、主要なGPU時刻差、既存の地形最適化の対象外であることを検査する。ソフトウェア描画環境で計測経路を検証する。実機と撮影用パックでの速度や表示の検証は別に行う。
+
 [Sodium terrain](../.github/workflows/terrain.yml) の `profile` は同じテスト用クライアントに `-Doptane.profileTrial=true` を渡す。版ごとに通常記録、固定入力での影の抽出、3機能の自動比較を順に実行する。影の試験は測定対象ワールドのプレイヤーの周囲に描画状態だけを用意し、エンティティやブロックを追加しない。
 
 `terrain-results` にフレーム別CSV、集計テキスト、各組の統計、ログを保存する。計測器の仕様は[実機用手順](render-profiler.md)を参照。テストはGPU時刻の取得率、試行数、OFF時の処理停止、統合・遮蔽の実行、試験終了後の有効設定の復元を確認する。性能差そのものは成功条件にはしない。

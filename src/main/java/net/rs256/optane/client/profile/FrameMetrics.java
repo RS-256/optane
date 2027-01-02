@@ -12,7 +12,10 @@ public final class FrameMetrics {
             + "fill_ns,fill_calls,opt_prepare_ns,submit_ns,upload_ns,solid_cpu_ns,all_prepare_ns,"
             + "world_gpu_ns,solid_gpu_ns,passes,regions,draw_calls,subdraws,probes,conditional,merged,upload_bytes,"
             + "fade_buffer_ns,pass_edges_ns,probe_submit_ns,entity_shadows,terrain_supported,shadow_enabled,"
-            + "occlusion_enabled,batching_enabled";
+            + "occlusion_enabled,batching_enabled" + ShaderTimings.header();
+
+    int irisActive;
+    ShaderTimings shader;
 
     public final int mode;
     final int index, round, pair, phase;
@@ -81,6 +84,6 @@ public final class FrameMetrics {
                 + "," + draws + "," + subdraws + "," + probes + "," + conditional + "," + merged + "," + uploadBytes
                 + "," + fadeNs + "," + edgeNs + "," + probeNs
                 + "," + bit(entityShadows) + "," + bit(supported) + "," + bit(shadowEnabled)
-                + "," + bit(occlusionEnabled) + "," + bit(batchingEnabled);
+                + "," + bit(occlusionEnabled) + "," + bit(batchingEnabled) + ShaderTimings.csv(this);
     }
 }
