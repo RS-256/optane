@@ -79,14 +79,16 @@ final class ProfileReport {
                 intervals[(int) Math.ceil(.99 * intervals.length) - 1] / 1e6,
                 100.0 * slow / rows.size(), 100.0 * verySlow / rows.size()));
         if (rows.getFirst().mode == FrameMetrics.LIVE) out.append(" longest>20ms=").append(longest);
-        out.append("\n  Iris pass means (ms, measured frames only). Shadow map includes shadow_comp. ")
+        out.append("\n  Iris pass means and p95 (ms, measured frames only). Shadow map includes shadow_comp. ")
                 .append("Entity submission is CPU only. Features are shared. Do not sum nested intervals.\n");
         for (var pass : ShaderPass.ALL) {
             int i = pass.ordinal();
             long calls = rows.stream().mapToLong(f -> f.shader.calls[i]).sum();
             out.append("  ").append(pass.column).append(" calls=").append(calls)
                     .append(" CPU=").append(mean(rows, f -> f.shader.cpu(i)))
-                    .append(" GPU=").append(mean(rows, f -> f.shader.gpu[i])).append('\n');
+                    .append(" GPU=").append(mean(rows, f -> f.shader.gpu[i]))
+                    .append(" CPU_p95=").append(p95(rows, f -> f.shader.cpu(i)))
+                    .append(" GPU_p95=").append(p95(rows, f -> f.shader.gpu[i])).append('\n');
         }
         if (rows.stream().noneMatch(f -> f.shader.calls[ShaderPass.COMPOSITE.ordinal()] > 0))
             out.append("  Iris composite hook not observed. Check version and active pipeline.\n");
@@ -113,6 +115,12 @@ final class ProfileReport {
         Arrays.sort(deltas, 0, n);
         return String.format(Locale.ROOT, "%.3f", (deltas[(n-1)/2] + deltas[n/2])/2)
                 + (n == FrameMetrics.ROUNDS ? "" : "(pairs=" + n + ")");
+    }
+
+    private static String p95(List<FrameMetrics> rows, ToLongFunction<FrameMetrics> fn) {
+        long[] values = rows.stream().mapToLong(fn).filter(n -> n >= 0).sorted().toArray();
+        if (values.length == 0) return "n/a";
+        return String.format(Locale.ROOT, "%.5f", values[(int) Math.ceil(.95 * values.length) - 1] / 1e6);
     }
 
     private static String mean(List<FrameMetrics> rows, ToLongFunction<FrameMetrics> fn) {
