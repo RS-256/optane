@@ -18,6 +18,12 @@ dependencies {
         testCompileOnly(sodium)
     }
 
+    if (providers.gradleProperty("irisTrial").orNull == project.name) {
+        val dir = rootProject.file("build/iris-test/${project.name}")
+        runtimeOnly(files(dir.resolve("iris.jar")))
+        runtimeOnly(fileTree(dir.resolve("libs")) { include("*.jar") })
+    }
+
     val yacl = "maven.modrinth:yacl:${property("deps.yacl")}"
     if (providers.gradleProperty("withoutYacl").isPresent) {
         compileOnly(yacl)

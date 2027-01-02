@@ -14,6 +14,12 @@ dependencies {
     val sodium = "maven.modrinth:sodium:NFkjnzWE"
     if (providers.gradleProperty("terrain").isPresent) modImplementation(sodium) else modCompileOnly(sodium)
 
+    if (providers.gradleProperty("irisTrial").orNull == project.name) {
+        val dir = rootProject.file("build/iris-test/${project.name}")
+        modRuntimeOnly(files(dir.resolve("iris.jar")))
+        runtimeOnly(fileTree(dir.resolve("libs")) { include("*.jar") })
+    }
+
     val yacl = "maven.modrinth:yacl:${property("deps.yacl")}"
     if (providers.gradleProperty("withoutYacl").isPresent) modCompileOnly(yacl) else modImplementation(yacl)
 }
