@@ -72,3 +72,4 @@ Codex・Claude Code・Antigravity 共通の引き継ぎ先。2026-12-31 に初�
 | 2027-01-01 | [Sodiumの不透明地形の描画命令を両版で統合](results/2027-01-01-batching.md)。8方向で色・深度が一致。描画範囲やAPI呼び出しは減少したが、フレーム時間の安定した短縮は未確認 | 既定OFFを維持。実機でインデックス更新と送信、頂点処理の費用を切り分ける |
 | 2027-01-01 | [main追試](results/2027-01-01-batching.md#mainでの追試)でも両版で命令数は減ったが、FPS向上は確認できず。[ビルド](https://github.com/RS-256/optane/actions/runs/53127736351)と[Sodiumなし・YACLあり／なしの起動](https://github.com/RS-256/optane/actions/runs/53127736395)が両版で成功 | 先頭の視点に負荷が偏る可能性があるため、初期表示と読み込み後を分けて測る |
 | 2027-01-01 | [3機能のCPU・GPU時間と視点変更時の内訳](results/2027-01-01-profile.md)を両版で測定。配布jarに[デバッグプロファイラー](render-profiler.md)を追加 | [次の方針](frame-time.md)。1.21.11は読み込み時のフェード用バッファ同期、26.4.1は実機での地形GPU時間とAPI発行を確認する |
+| 2027-01-02 | [1.21.11の実機9記録](results/2027-01-02-client-profile.md)を集計。32 FPSの場面で影抽出と不透明地形の時間は小さく、別の場面では命令統合時のインデックス更新が重かった | Mob Switchは負荷試験に使い、[普段のシェーダー使用時の60 FPS維持](frame-time.md)を優先。3機能は既定OFFを維持 |
