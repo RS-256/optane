@@ -13,6 +13,7 @@ import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
 import net.rs256.optane.client.terrain.OcclusionPass;
 import net.rs256.optane.client.terrain.TerrainSupport;
 import net.rs256.optane.client.profile.FrameMetrics;
+import net.rs256.optane.client.profile.ShaderPass;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -60,8 +61,21 @@ abstract class TerrainMixin {
     /*@Unique private net.rs256.optane.client.terrain.IndexedBatch optane$batch;
     *///?}
 
+    @Unique
+    private static void optane$shaderTerrain(TerrainRenderPass pass, boolean begin) {
+        if (FrameMetrics.current == null) return;
+        ShaderPass stage;
+        if (pass == DefaultTerrainRenderPasses.SOLID) stage = ShaderPass.SOLID;
+        else if (pass == DefaultTerrainRenderPasses.CUTOUT) stage = ShaderPass.CUTOUT;
+        else if (pass == DefaultTerrainRenderPasses.TRANSLUCENT) stage = ShaderPass.TRANSLUCENT;
+        else return;
+        if (begin) stage.start();
+        else stage.end();
+    }
+
     @Inject(method = "render", at = @At("HEAD"))
     private void optane$start(CallbackInfo ci, @Local(argsOnly = true) TerrainRenderPass pass) {
+        optane$shaderTerrain(pass, true);
         FrameMetrics row = pass == DefaultTerrainRenderPasses.SOLID ? FrameMetrics.current : null;
         if (row != null) row.startSolid(TerrainSupport.standardPass());
         optane$active = pass == DefaultTerrainRenderPasses.SOLID && TerrainSupport.enabled();
@@ -104,6 +118,7 @@ abstract class TerrainMixin {
     private void optane$end(CallbackInfo ci, @Local(argsOnly = true) TerrainRenderPass pass) {
         FrameMetrics row = FrameMetrics.current;
         if (row != null && pass == DefaultTerrainRenderPasses.SOLID) row.endSolid();
+        optane$shaderTerrain(pass, false);
     }
 
     @Inject(method = "fillCommandBuffer", at = @At("HEAD"), require = 0)

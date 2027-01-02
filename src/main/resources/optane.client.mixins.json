@@ -2,6 +2,9 @@
   "required": true,
   "package": "net.rs256.optane.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["EntityShadowMixin", "ProfileFrameMixin", "ProfileShadowMixin", "ProfileWorldMixin"],
+  "client": [
+    "EntityShadowMixin", "ProfileFrameMixin", "ProfileShadowMixin", "ProfileWorldMixin",
+    "ProfileIrisMixin", "ProfileShadowMapMixin", "ProfileEntitiesMixin", "ProfileFeaturesMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }
